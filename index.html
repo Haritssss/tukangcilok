@@ -1,0 +1,3219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TUKANG CILOK SIMULATOR — Dari Gerobak Kecil Menuju Juragan Cilok</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #1c1917;
+      --panel-bg: #292524;
+      --panel-light: #44403c;
+      --border-light: #a8a29e;
+      --border-dark: #0c0a09;
+      --accent-gold: #fbbf24;
+      --accent-gold-dark: #d97706;
+      --accent-green: #4ade80;
+      --accent-green-dark: #16a34a;
+      --accent-red: #f87171;
+      --accent-red-dark: #dc2626;
+      --accent-blue: #38bdf8;
+      --accent-blue-dark: #0284c7;
+      --text-main: #fafaf9;
+      --text-muted: #d6d3d1;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-vt: 'VT323', monospace;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      image-rendering: pixelated;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #141210;
+      color: var(--text-main);
+      font-family: var(--font-vt);
+      font-size: 18px;
+    }
+
+    #game-canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* Pixel-Art UI Primitives */
+    .px-panel {
+      background: var(--panel-bg);
+      border: 4px solid var(--border-dark);
+      box-shadow:
+        inset 3px 3px 0px var(--panel-light),
+        inset -3px -3px 0px #171412,
+        0 6px 0 rgba(0,0,0,0.45);
+      border-radius: 2px;
+    }
+
+    .px-panel-amber {
+      background: #451a03;
+      border: 4px solid #1c0a00;
+      box-shadow:
+        inset 3px 3px 0px #78350f,
+        inset -3px -3px 0px #270e02,
+        0 6px 0 rgba(0,0,0,0.5);
+    }
+
+    .px-card {
+      background: #1f1c1a;
+      border: 3px solid #0c0a09;
+      box-shadow: inset 2px 2px 0px #36312e, inset -2px -2px 0px #12100f;
+      padding: 10px;
+    }
+
+    .px-btn {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      line-height: 1.4;
+      padding: 10px 14px;
+      background: #57534e;
+      color: #fafaf9;
+      border: 3px solid #0c0a09;
+      box-shadow:
+        inset 2px 2px 0px #78716c,
+        inset -2px -2px 0px #292524,
+        0 4px 0 #0c0a09;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.05s;
+      text-decoration: none;
+    }
+
+    .px-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .px-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow:
+        inset 2px 2px 0px #292524,
+        inset -2px -2px 0px #78716c,
+        0 1px 0 #0c0a09;
+    }
+
+    .px-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .px-btn-gold {
+      background: #d97706;
+      color: #fffbeb;
+      box-shadow:
+        inset 2px 2px 0px #fbbf24,
+        inset -2px -2px 0px #92400e,
+        0 4px 0 #0c0a09;
+    }
+
+    .px-btn-green {
+      background: #15803d;
+      color: #f0fdf4;
+      box-shadow:
+        inset 2px 2px 0px #4ade80,
+        inset -2px -2px 0px #14532d,
+        0 4px 0 #0c0a09;
+    }
+
+    .px-btn-red {
+      background: #b91c1c;
+      color: #fef2f2;
+      box-shadow:
+        inset 2px 2px 0px #f87171,
+        inset -2px -2px 0px #7f1d1d,
+        0 4px 0 #0c0a09;
+    }
+
+    .px-btn-blue {
+      background: #0369a1;
+      color: #f0f9ff;
+      box-shadow:
+        inset 2px 2px 0px #38bdf8,
+        inset -2px -2px 0px #0c4a6e,
+        0 4px 0 #0c0a09;
+    }
+
+    .px-btn-sm {
+      font-size: 9px;
+      padding: 6px 10px;
+    }
+
+    .font-pixel { font-family: var(--font-pixel); }
+    .font-vt { font-family: var(--font-vt); }
+    .font-mono { font-family: var(--font-mono); }
+
+    .text-gold { color: var(--accent-gold); }
+    .text-green { color: var(--accent-green); }
+    .text-red { color: var(--accent-red); }
+    .text-blue { color: var(--accent-blue); }
+    .text-muted { color: var(--text-muted); }
+
+    /* Custom Pixel Scrollbar */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #171412; border-left: 2px solid #0c0a09; }
+    ::-webkit-scrollbar-thumb { background: #57534e; border: 2px solid #0c0a09; }
+    ::-webkit-scrollbar-thumb:hover { background: #78716c; }
+
+    /* Layout Layers */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pointer-auto { pointer-events: auto; }
+
+    /* Top HUD */
+    #top-hud {
+      padding: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: stretch;
+      justify-content: space-between;
+    }
+
+    .hud-chip {
+      background: rgba(28, 25, 23, 0.94);
+      border: 3px solid #0c0a09;
+      box-shadow: inset 2px 2px 0 #44403c;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-label {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: #a8a29e;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 14px;
+      color: #fafaf9;
+    }
+
+    /* Bottom Dock */
+    #bottom-hud {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .dock-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .dock-btn {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      padding: 8px 10px;
+      background: #292524;
+      color: #fafaf9;
+      border: 3px solid #0c0a09;
+      box-shadow: inset 2px 2px 0 #57534e, 0 3px 0 #0c0a09;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      min-width: 66px;
+      position: relative;
+    }
+
+    .dock-btn:hover { background: #3f3a36; }
+    .dock-btn.active {
+      background: #b45309;
+      box-shadow: inset 2px 2px 0 #fbbf24, 0 3px 0 #0c0a09;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 12px;
+      height: 12px;
+      background: #ef4444;
+      border: 2px solid #0c0a09;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+
+    /* Modal Backdrop & Dialogs */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 10, 9, 0.78);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 920px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      background: #1c1917;
+      border-bottom: 4px solid #0c0a09;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-family: var(--font-pixel);
+      font-size: 13px;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* Grids & Forms */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+
+    .px-input, .px-select {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      background: #141210;
+      color: #fafaf9;
+      border: 3px solid #0c0a09;
+      box-shadow: inset 2px 2px 0 #292524;
+      padding: 8px 10px;
+      width: 100%;
+    }
+
+    input[type="range"] {
+      accent-color: #fbbf24;
+      cursor: pointer;
+    }
+
+    /* Progress Bar */
+    .px-bar {
+      height: 14px;
+      background: #141210;
+      border: 2px solid #0c0a09;
+      padding: 1px;
+      width: 100%;
+    }
+    .px-bar-fill {
+      height: 100%;
+      transition: width 0.25s;
+    }
+
+    /* Floating World Overlays (Speech bubbles & +Rp) */
+    #world-overlays {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .float-popup {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      padding: 3px 6px;
+      background: #1c1917;
+      border: 2px solid #0c0a09;
+      white-space: nowrap;
+      animation: floatUp 1.3s ease-out forwards;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -100%) scale(0.9); }
+      20% { transform: translate(-50%, -130%) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -220%) scale(1); }
+    }
+
+    .speech-bubble {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background: #fafaf9;
+      color: #1c1917;
+      border: 2px solid #0c0a09;
+      padding: 3px 6px;
+      font-family: var(--font-vt);
+      font-size: 15px;
+      line-height: 1;
+      white-space: nowrap;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.4);
+    }
+
+    /* Toast Feed */
+    #toast-container {
+      position: fixed;
+      top: 74px;
+      right: 10px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 310px;
+      pointer-events: none;
+    }
+
+    .px-toast {
+      background: rgba(28, 25, 23, 0.96);
+      border: 3px solid #0c0a09;
+      box-shadow: inset 2px 2px 0 #57534e;
+      padding: 8px 10px;
+      font-size: 16px;
+      line-height: 1.2;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Tab Bar */
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      border-bottom: 3px solid #0c0a09;
+      padding-bottom: 8px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+      .hud-val { font-size: 12px; }
+      .hud-chip { padding: 4px 6px; gap: 5px; }
+      .dock-btn { min-width: 56px; padding: 6px 6px; font-size: 7px; }
+      .modal-title { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Three.js World Canvas -->
+  <div id="game-canvas-container"></div>
+
+  <!-- 2D Projected World Speech Bubbles & Floating Money Popups -->
+  <div id="world-overlays"></div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container"></div>
+
+  <!-- Active Gameplay HUD -->
+  <div id="ui-layer" class="hidden">
+    <!-- TOP HUD -->
+    <div id="top-hud" class="pointer-auto">
+      <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+        <div class="hud-chip" onclick="UI.openModal('finance')" style="cursor:pointer" title="Klik untuk Laporan Keuangan">
+          <span class="px-icon" data-icon="coin"></span>
+          <div>
+            <span class="hud-label">KAS TUNAI</span>
+            <span class="hud-val text-gold" id="hud-cash">Rp 0</span>
+          </div>
+        </div>
+        <div class="hud-chip" onclick="UI.openModal('bank')" style="cursor:pointer" title="Klik untuk Bank & Pinjaman">
+          <span class="px-icon" data-icon="bank"></span>
+          <div>
+            <span class="hud-label">SALDO BANK</span>
+            <span class="hud-val text-blue" id="hud-bank">Rp 0</span>
+          </div>
+        </div>
+        <div class="hud-chip">
+          <span class="px-icon" data-icon="chart"></span>
+          <div>
+            <span class="hud-label">PROFIT/DTK</span>
+            <span class="hud-val text-green" id="hud-pps">+Rp 0</span>
+          </div>
+        </div>
+        <div class="hud-chip">
+          <span class="px-icon" data-icon="star"></span>
+          <div>
+            <span class="hud-label" id="hud-biz-name">CILOK BERKAH</span>
+            <span class="hud-val" id="hud-level">Lv.1 | Rep 50%</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+        <div class="hud-chip" onclick="UI.openModal('map')" style="cursor:pointer" title="Pindah Lokasi Jualan">
+          <span class="px-icon" data-icon="pin"></span>
+          <div>
+            <span class="hud-label">LOKASI</span>
+            <span class="hud-val" id="hud-location">Gang Perumahan</span>
+          </div>
+        </div>
+        <div class="hud-chip">
+          <span class="px-icon" data-icon="clock"></span>
+          <div>
+            <span class="hud-label" id="hud-weather">CERAH | PAGI</span>
+            <span class="hud-val" id="hud-time">Hari 1 • 08:00</span>
+          </div>
+        </div>
+        <button id="btn-toggle-shop" class="px-btn px-btn-green px-btn-sm" onclick="Game.toggleOpen()">
+          BUKA LAPAK
+        </button>
+        <button class="px-btn px-btn-sm" onclick="Game.cycleSpeed()" id="btn-speed" title="Kecepatan Simulasi">1x</button>
+        <button class="px-btn px-btn-sm" onclick="UI.openModal('pause')" title="Menu Jeda">MENU</button>
+      </div>
+    </div>
+
+    <!-- Warning Banner (Low Stock / Bankruptcy Risk / Active Event) -->
+    <div id="hud-alert-bar" class="pointer-auto hidden" style="align-self:center; margin:0 8px;">
+      <div class="px-panel-amber" style="padding:6px 12px; display:flex; align-items:center; gap:10px; font-size:16px;">
+        <span class="font-pixel text-gold" style="font-size:9px;">INFO:</span>
+        <span id="hud-alert-text">Stok Tepung Tapioka menipis!</span>
+        <button class="px-btn px-btn-gold px-btn-sm" id="hud-alert-action" onclick="UI.openModal('inventory')">CEK</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM DOCK -->
+    <div id="bottom-hud" class="pointer-auto">
+      <div class="hud-chip" style="padding:4px 10px; gap:14px; font-size:15px;">
+        <span>Antrean: <strong id="hud-queue" class="text-gold">0/4</strong></span>
+        <span>Omzet Hari Ini: <strong id="hud-daily-rev" class="text-green">Rp 0</strong></span>
+        <span>Musim: <strong id="hud-season" class="text-blue">Biasa</strong></span>
+        <span style="color:#a8a29e; font-size:13px;">[Drag: Putar Kamera • Scroll: Zoom]</span>
+      </div>
+      <div class="dock-bar">
+        <button class="dock-btn" onclick="UI.openModal('overview')">
+          <span class="px-icon" data-icon="shop"></span><span>BISNIS</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('recipes')">
+          <span class="px-icon" data-icon="cilok"></span><span>MENU</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('inventory')" id="dock-inv">
+          <span class="px-icon" data-icon="box"></span><span>BAHAN</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('upgrades')">
+          <span class="px-icon" data-icon="upgrade"></span><span>UPGRADE</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('employees')">
+          <span class="px-icon" data-icon="staff"></span><span>KARYAWAN</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('map')">
+          <span class="px-icon" data-icon="map"></span><span>EKSPANSI</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('finance')">
+          <span class="px-icon" data-icon="ledger"></span><span>KEUANGAN</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('bank')">
+          <span class="px-icon" data-icon="bank"></span><span>BANK</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('quests')" id="dock-quest">
+          <span class="px-icon" data-icon="quest"></span><span>MISI</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('custom')">
+          <span class="px-icon" data-icon="outfit"></span><span>GAYA</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('rivals')">
+          <span class="px-icon" data-icon="rival"></span><span>SAINGAN</span>
+        </button>
+        <button class="dock-btn" onclick="UI.openModal('journal')">
+          <span class="px-icon" data-icon="event"></span><span>EVENT</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MENU SCREEN (Over Live 3D Neighborhood) -->
+  <div id="main-menu-screen" class="modal-overlay" style="background: rgba(12,10,9,0.45);">
+    <div class="px-panel" style="max-width: 540px; width: 100%; padding: 24px; text-align: center;">
+      <div style="margin-bottom: 10px; display:flex; justify-content:center;">
+        <canvas id="menu-logo-canvas" width="96" height="96" style="width:96px; height:96px; border:3px solid #0c0a09; background:#292524;"></canvas>
+      </div>
+      <div class="font-pixel text-gold" style="font-size: 18px; line-height: 1.5; text-shadow: 3px 3px 0 #0c0a09;">
+        TUKANG CILOK<br>SIMULATOR
+      </div>
+      <p style="font-size: 20px; color: #fde68a; margin: 10px 0 20px;">
+        "Dari Gerobak Kecil Menuju Juragan Cilok"
+      </p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; max-width: 320px; margin: 0 auto;">
+        <button class="px-btn px-btn-gold" onclick="UI.openNewGameSetup()">MULAI USAHA BARU</button>
+        <button class="px-btn px-btn-green" id="btn-continue-game" onclick="UI.openSaveSlots('load')">LANJUTKAN USAHA</button>
+        <button class="px-btn" onclick="UI.openModal('settings')">PENGATURAN & AUDIO</button>
+        <button class="px-btn" onclick="UI.openModal('credits')">TENTANG GAME</button>
+      </div>
+
+      <div style="margin-top:18px; font-size:15px; color:#a8a29e;">
+        2.5D Pixel-Art Diorama • Simulasi Bisnis Kuliner Nusantara
+      </div>
+    </div>
+  </div>
+
+  <!-- DYNAMIC MODAL CONTAINER -->
+  <div id="modal-container" class="modal-overlay hidden">
+    <div class="px-panel modal-box">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title">JUDUL PANEL</div>
+        <button class="px-btn px-btn-red px-btn-sm" id="modal-close-btn" onclick="UI.closeModal()">TUTUP [X]</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+  /**
+   * ============================================================================
+   * TUKANG CILOK SIMULATOR — COMPLETE 2.5D PIXEL ART IDLE BUSINESS TYCOON
+   * Single-file architecture:
+   *  1. Procedural Pixel-Art Sprite & UI Icon Engine (Offscreen Canvas + NearestFilter)
+   *  2. Procedural Indonesian Gamelan Chiptune & SFX Web Audio Engine
+   *  3. Game Data Definitions (17 Recipes, 13 Ingredients, 8 Areas, Upgrades, 50+ Events, Rivals, Quests)
+   *  4. Stylized Low-Poly 3D Diorama World + 2.5D Billboard Sprites (Three.js)
+   *  5. Centralized 1-Second Business Simulation & Offline Earnings Engine
+   *  6. Complete 22-Screen Pixel-Art UI Controller & Persistent Multi-Slot Save System
+   * ============================================================================
+   */
+
+  // ============================================================================
+  // 1. UTILITIES & FORMATTERS
+  // ============================================================================
+  const Utils = {
+    rp(num) {
+      const n = Math.round(num || 0);
+      const sign = n < 0 ? '-' : '';
+      return sign + 'Rp ' + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    },
+    clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    },
+    rand(min, max) {
+      return Math.random() * (max - min) + min;
+    },
+    randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    },
+    pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    },
+    formatDuration(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      if (h > 0) return `${h}j ${m}m ${s}d`;
+      if (m > 0) return `${m}m ${s}d`;
+      return `${s} detik`;
+    }
+  };
+
+  // ============================================================================
+  // 2. PROCEDURAL WEB AUDIO ENGINE (Gamelan Chiptune + SFX)
+  // ============================================================================
+  const AudioEngine = {
+    ctx: null,
+    musicVol: 0.35,
+    sfxVol: 0.55,
+    bgmTimer: null,
+    noteIdx: 0,
+    // Pelog-inspired cozy pentatonic frequencies (Hz)
+    scale: [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25],
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      if (!this.bgmTimer) {
+        this.bgmTimer = setInterval(() => this.playBgmStep(), 420);
+      }
+    },
+
+    playTone(freq, duration, type = 'triangle', vol = 0.2, slideTo = null) {
+      if (!this.ctx || vol <= 0.001) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    },
+
+    playBgmStep() {
+      if (!this.ctx || this.ctx.state !== 'running' || this.musicVol <= 0.01) return;
+      const pattern = [0, 2, 4, 5, 4, 2, 3, 1, 0, 4, 7, 5, 4, 2, 1, -1];
+      const idx = pattern[this.noteIdx % pattern.length];
+      this.noteIdx++;
+      if (idx >= 0) {
+        const freq = this.scale[idx];
+        this.playTone(freq, 0.38, 'triangle', this.musicVol * 0.14);
+        if (this.noteIdx % 4 === 1) {
+          this.playTone(freq * 0.5, 0.5, 'sine', this.musicVol * 0.12);
+        }
+      }
+    },
+
+    sfx(name) {
+      this.init();
+      const v = this.sfxVol;
+      if (v <= 0.01) return;
+      if (name === 'coin') {
+        this.playTone(987.77, 0.08, 'square', v * 0.18);
+        setTimeout(() => this.playTone(1318.51, 0.18, 'square', v * 0.18), 70);
+      } else if (name === 'click') {
+        this.playTone(520, 0.05, 'square', v * 0.14, 620);
+      } else if (name === 'upgrade') {
+        [440, 554.37, 659.25, 880].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, 0.14, 'square', v * 0.18), i * 65);
+        });
+      } else if (name === 'cook') {
+        this.playTone(220, 0.09, 'sawtooth', v * 0.08, 300);
+      } else if (name === 'alert') {
+        this.playTone(330, 0.15, 'sawtooth', v * 0.22);
+        setTimeout(() => this.playTone(261.63, 0.25, 'sawtooth', v * 0.22), 140);
+      }
+    }
+  };
+
+  // ============================================================================
+  // 3. PROCEDURAL PIXEL-ART SPRITE & ICON GENERATOR
+  // ============================================================================
+  const PixelArt = {
+    cache: {},
+
+    createCanvas(w, h) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      return { c, ctx };
+    },
+
+    // Draw pixel matrix strings onto context
+    drawMatrix(ctx, matrix, palette, ox = 0, oy = 0) {
+      for (let y = 0; y < matrix.length; y++) {
+        const row = matrix[y];
+        for (let x = 0; x < row.length; x++) {
+          const ch = row[x];
+          if (ch !== '.' && palette[ch]) {
+            ctx.fillStyle = palette[ch];
+            ctx.fillRect(ox + x, oy + y, 1, 1);
+          }
+        }
+      }
+    },
+
+    // Generate 16x16 UI SVG icons in crisp pixel style
+    getSvgIcon(type) {
+      const icons = {
+        coin: `<svg width="20" height="20" viewBox="0 0 16 16"><rect x="4" y="2" width="8" height="12" fill="#f59e0b"/><rect x="3" y="4" width="10" height="8" fill="#fbbf24"/><rect x="6" y="4" width="4" height="8" fill="#fef3c7"/><rect x="7" y="5" width="2" height="6" fill="#d97706"/></svg>`,
+        bank: `<svg width="20" height="20" viewBox="0 0 16 16"><polygon points="8,1 1,6 15,6" fill="#38bdf8"/><rect x="2" y="6" width="12" height="2" fill="#bae6fd"/><rect x="3" y="8" width="2" height="5" fill="#e0f2fe"/><rect x="7" y="8" width="2" height="5" fill="#e0f2fe"/><rect x="11" y="8" width="2" height="5" fill="#e0f2fe"/><rect x="1" y="13" width="14" height="2" fill="#0284c7"/></svg>`,
+        chart: `<svg width="20" height="20" viewBox="0 0 16 16"><rect x="2" y="10" width="3" height="4" fill="#4ade80"/><rect x="6" y="7" width="3" height="7" fill="#22c55e"/><rect x="10" y="3" width="3" height="11" fill="#86efac"/><rect x="1" y="14" width="14" height="1" fill="#a8a29e"/></svg>`,
+        star: `<svg width="20" height="20" viewBox="0 0 16 16"><rect x="7" y="1" width="2" height="14" fill="#fbbf24"/><rect x="1" y="7" width="14" height="2" fill="#fbbf24"/><rect x="4" y="4" width="8" height="8" fill="#fde047"/></svg>`,
+        pin: `<svg width="20" height="20" viewBox="0 0 16 16"><rect x="5" y="2" width="6" height="6" fill="#ef4444"/><rect x="7" y="4" width="2" height="2" fill="#fff"/><rect x="6" y="8" width="4" height="3" fill="#dc2626"/><rect x="7" y="11" width="2" height="3" fill="#991b1b"/></svg>`,
+        clock: `<svg width="20" height="20" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" fill="#e7e5e4"/><rect x="4" y="4" width="8" height="8" fill="#1c1917"/><rect x="7" y="5" width="2" height="4" fill="#fbbf24"/><rect x="8" y="7" width="3" height="2" fill="#fbbf24"/></svg>`,
+        shop: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="3" fill="#ef4444"/><rect x="3" y="6" width="10" height="8" fill="#d97706"/><rect x="6" y="9" width="4" height="5" fill="#451a03"/></svg>`,
+        cilok: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="12" y="2" width="2" height="12" fill="#d97706"/><rect x="6" y="3" width="5" height="4" fill="#f5f5f4"/><rect x="6" y="8" width="5" height="4" fill="#e7e5e4"/><rect x="6" y="5" width="5" height="2" fill="#92400e"/></svg>`,
+        box: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="10" fill="#b45309"/><rect x="2" y="4" width="12" height="3" fill="#f59e0b"/><rect x="7" y="4" width="2" height="10" fill="#78350f"/></svg>`,
+        upgrade: `<svg width="18" height="18" viewBox="0 0 16 16"><polygon points="8,2 2,8 6,8 6,14 10,14 10,8 14,8" fill="#4ade80"/></svg>`,
+        staff: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="6" y="2" width="4" height="4" fill="#fed7aa"/><rect x="4" y="7" width="8" height="7" fill="#38bdf8"/></svg>`,
+        map: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="2" y="3" width="4" height="10" fill="#4ade80"/><rect x="6" y="2" width="4" height="10" fill="#22c55e"/><rect x="10" y="3" width="4" height="10" fill="#86efac"/></svg>`,
+        ledger: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="3" y="2" width="10" height="12" fill="#fef3c7"/><rect x="5" y="5" width="6" height="1" fill="#78350f"/><rect x="5" y="8" width="6" height="1" fill="#78350f"/><rect x="5" y="11" width="4" height="1" fill="#78350f"/></svg>`,
+        quest: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="4" y="2" width="8" height="12" fill="#fde047"/><rect x="7" y="4" width="2" height="5" fill="#92400e"/><rect x="7" y="10" width="2" height="2" fill="#92400e"/></svg>`,
+        outfit: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="3" fill="#f43f5e"/><rect x="5" y="6" width="6" height="8" fill="#e11d48"/></svg>`,
+        rival: `<svg width="18" height="18" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" fill="#ef4444"/><rect x="5" y="6" width="2" height="2" fill="#fff"/><rect x="9" y="6" width="2" height="2" fill="#fff"/><rect x="5" y="10" width="6" height="2" fill="#1c1917"/></svg>`,
+        event: `<svg width="18" height="18" viewBox="0 0 16 16"><polygon points="9,1 3,9 8,9 7,15 13,7 8,7" fill="#fbbf24"/></svg>`
+      };
+      return icons[type] || icons.star;
+    },
+
+    injectIcons() {
+      document.querySelectorAll('.px-icon').forEach(el => {
+        const type = el.getAttribute('data-icon');
+        if (type) el.innerHTML = this.getSvgIcon(type);
+      });
+    },
+
+    // Generate 24x32 Character Pixel Sprite (Player, Customer, Employee, Rival)
+    generateCharacterSprite(opts = {}) {
+      const key = JSON.stringify(opts);
+      if (this.cache[key]) return this.cache[key];
+
+      const { c, ctx } = this.createCanvas(24, 32);
+      const skin = opts.skin || '#f1c27d';
+      const hair = opts.hair || '#1c1917';
+      const shirt = opts.shirt || '#dc2626';
+      const pants = opts.pants || '#1e3a8a';
+      const hat = opts.hat || 'none';
+      const apron = opts.apron || 'none';
+      const frame = opts.frame || 0; // 0: idle, 1: step1, 2: step2, 3: action/cook
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(6, 29, 12, 2);
+
+      const bob = (frame === 1 || frame === 2) ? -1 : 0;
+
+      // Head
+      ctx.fillStyle = skin;
+      ctx.fillRect(8, 6 + bob, 8, 8);
+
+      // Hair
+      ctx.fillStyle = hair;
+      ctx.fillRect(8, 5 + bob, 8, 3);
+      if (opts.hairStyle === 'long') {
+        ctx.fillRect(7, 6 + bob, 2, 7);
+        ctx.fillRect(15, 6 + bob, 2, 7);
+      } else if (opts.hairStyle === 'spiky') {
+        ctx.fillRect(8, 4 + bob, 2, 2);
+        ctx.fillRect(11, 3 + bob, 2, 2);
+        ctx.fillRect(14, 4 + bob, 2, 2);
+      } else if (opts.hairStyle === 'hijab') {
+        ctx.fillStyle = opts.hijabColor || '#f472b6';
+        ctx.fillRect(7, 5 + bob, 10, 10);
+        ctx.fillStyle = skin;
+        ctx.fillRect(9, 7 + bob, 6, 6);
+      }
+
+      // Eyes
+      ctx.fillStyle = '#0c0a09';
+      ctx.fillRect(10, 9 + bob, 1, 2);
+      ctx.fillRect(13, 9 + bob, 1, 2);
+
+      // Hat / Peci / Cap / Chef
+      if (hat === 'peci') {
+        ctx.fillStyle = '#171717';
+        ctx.fillRect(8, 3 + bob, 8, 3);
+      } else if (hat === 'cap') {
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(8, 4 + bob, 9, 2);
+        ctx.fillRect(10, 5 + bob, 7, 1);
+      } else if (hat === 'chef') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(7, 1 + bob, 10, 4);
+        ctx.fillRect(8, 4 + bob, 8, 2);
+      } else if (hat === 'ojol') {
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(7, 4 + bob, 10, 4);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(9, 5 + bob, 6, 1);
+      }
+
+      // Torso (Shirt)
+      ctx.fillStyle = shirt;
+      ctx.fillRect(7, 14 + bob, 10, 8);
+
+      // Apron
+      if (apron !== 'none') {
+        ctx.fillStyle = apron === 'gold' ? '#fbbf24' : (apron === 'blue' ? '#38bdf8' : '#f5f5f4');
+        ctx.fillRect(8, 15 + bob, 8, 7);
+      }
+
+      // Arms
+      ctx.fillStyle = skin;
+      if (frame === 3) {
+        // Cooking / serving raised arm
+        ctx.fillRect(5, 14 + bob, 2, 5);
+        ctx.fillRect(17, 11 + bob, 2, 6);
+        // Ladle / skewer
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(18, 8 + bob, 1, 5);
+      } else {
+        const armSwing = frame === 1 ? -1 : (frame === 2 ? 1 : 0);
+        ctx.fillRect(5, 14 + bob + armSwing, 2, 6);
+        ctx.fillRect(17, 14 + bob - armSwing, 2, 6);
+      }
+
+      // Pants & Legs
+      ctx.fillStyle = pants;
+      if (frame === 1) {
+        ctx.fillRect(8, 22, 3, 6);
+        ctx.fillRect(13, 22, 3, 4);
+      } else if (frame === 2) {
+        ctx.fillRect(8, 22, 3, 4);
+        ctx.fillRect(13, 22, 3, 6);
+      } else {
+        ctx.fillRect(8, 22, 3, 6);
+        ctx.fillRect(13, 22, 3, 6);
+      }
+
+      // Shoes
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(7, 28, 4, 2);
+      ctx.fillRect(13, 28, 4, 2);
+
+      // Pixel outline pass
+      this.applyOutline(ctx, 24, 32);
+
+      this.cache[key] = c;
+      return c;
+    },
+
+    // Generate 64x48 Cilok Cart / Stall Pixel Sprite
+    generateCartSprite(tier = 0, skinColor = '#d97706', hasSteam = true) {
+      const key = `cart_${tier}_${skinColor}_${hasSteam}`;
+      if (this.cache[key]) return this.cache[key];
+
+      const { c, ctx } = this.createCanvas(64, 48);
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(8, 43, 48, 4);
+
+      if (tier === 0) {
+        // Gerobak Kayu Bekas (Classic Indonesian Pushcart)
+        // Canopy poles
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(12, 8, 2, 16);
+        ctx.fillRect(50, 8, 2, 16);
+        // Canopy Roof (Blue/Orange tarp)
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(8, 4, 48, 5);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(10, 9, 44, 2);
+
+        // Glass Display Case (Etalase)
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(14, 14, 18, 10);
+        ctx.fillStyle = '#78350f';
+        ctx.strokeStyle = '#78350f';
+        ctx.strokeRect(14.5, 14.5, 17, 9);
+        // Cilok piles inside glass
+        ctx.fillStyle = '#f5f5f4';
+        ctx.fillRect(16, 19, 6, 4);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(24, 20, 6, 3);
+
+        // Steaming Aluminum Pot (Dandang Cilok)
+        ctx.fillStyle = '#d6d3d1';
+        ctx.fillRect(36, 15, 12, 9);
+        ctx.fillStyle = '#a8a29e';
+        ctx.fillRect(35, 14, 14, 2);
+        if (hasSteam) {
+          ctx.fillStyle = 'rgba(255,255,255,0.8)';
+          ctx.fillRect(39, 9, 2, 3);
+          ctx.fillRect(43, 7, 2, 4);
+        }
+
+        // Main Wooden Body
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(10, 24, 44, 14);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(12, 26, 40, 10);
+        // Sign Banner "CILOK"
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(16, 28, 32, 6);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(18, 30, 28, 2);
+
+        // Wheels
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(16, 38, 8, 8);
+        ctx.fillRect(40, 38, 8, 8);
+        ctx.fillStyle = '#78716c';
+        ctx.fillRect(18, 40, 4, 4);
+        ctx.fillRect(42, 40, 4, 4);
+      } else if (tier === 1) {
+        // Gerobak Stainless Modern
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(6, 3, 52, 6);
+        ctx.fillStyle = '#e7e5e4';
+        ctx.fillRect(10, 9, 2, 15);
+        ctx.fillRect(52, 9, 2, 15);
+        // Stainless Body
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(8, 24, 48, 15);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(10, 26, 44, 11);
+        // LED Sign
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(14, 28, 36, 7);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(16, 30, 32, 3);
+        // Double Dandang + Glass Case
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(13, 14, 20, 10);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(36, 14, 14, 10);
+        // Wheels
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(14, 39, 7, 7);
+        ctx.fillRect(43, 39, 7, 7);
+      } else {
+        // Kios / Warung / Resto Booth (Tier 2+)
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(4, 2, 56, 8);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(6, 10, 52, 32);
+        // Counter
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(6, 24, 52, 18);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(12, 27, 40, 8);
+        // Kitchen equipment inside
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(12, 14, 16, 10);
+        ctx.fillRect(34, 14, 16, 10);
+        if (hasSteam) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(38, 10, 2, 3);
+          ctx.fillRect(44, 9, 2, 4);
+        }
+      }
+
+      this.applyOutline(ctx, 64, 48);
+      this.cache[key] = c;
+      return c;
+    },
+
+    applyOutline(ctx, w, h) {
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      const copy = new Uint8ClampedArray(d);
+      const isOpaque = (x, y) => {
+        if (x < 0 || y < 0 || x >= w || y >= h) return false;
+        return copy[(y * w + x) * 4 + 3] > 180;
+      };
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          if (copy[i + 3] === 0) {
+            if (isOpaque(x - 1, y) || isOpaque(x + 1, y) || isOpaque(x, y - 1) || isOpaque(x, y + 1)) {
+              d[i] = 18;
+              d[i + 1] = 14;
+              d[i + 2] = 12;
+              d[i + 3] = 255;
+            }
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    },
+
+    renderMenuLogo() {
+      const c = document.getElementById('menu-logo-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, 96, 96);
+      const cart = this.generateCartSprite(0, '#d97706', true);
+      const player = this.generateCharacterSprite({ hat: 'peci', apron: 'white', shirt: '#dc2626', frame: 3 });
+      ctx.drawImage(cart, 14, 28, 64, 48);
+      ctx.drawImage(player, 10, 38, 24, 32);
+    }
+  };
+
+  // ============================================================================
+  // 4. GAME DATA DEFINITIONS (Recipes, Ingredients, Areas, Upgrades, Events, etc.)
+  // ============================================================================
+  const GAME_DATA = {
+    ingredients: [
+      { id: 'tapioka', name: 'Tepung Tapioka', unit: 'kg', basePrice: 12000, maxStack: 100, spoilDays: 14 },
+      { id: 'terigu', name: 'Tepung Terigu', unit: 'kg', basePrice: 11000, maxStack: 100, spoilDays: 14 },
+      { id: 'bawang', name: 'Bawang Putih', unit: 'kg', basePrice: 28000, maxStack: 50, spoilDays: 10 },
+      { id: 'garam', name: 'Garam & Merica', unit: 'pack', basePrice: 5000, maxStack: 80, spoilDays: 30 },
+      { id: 'kacang', name: 'Kacang Tanah', unit: 'kg', basePrice: 26000, maxStack: 60, spoilDays: 12 },
+      { id: 'cabai', name: 'Cabai Rawit', unit: 'kg', basePrice: 35000, maxStack: 40, spoilDays: 5 },
+      { id: 'kecap', name: 'Kecap & Saus', unit: 'botol', basePrice: 14000, maxStack: 60, spoilDays: 20 },
+      { id: 'telur', name: 'Telur Ayam', unit: 'kg', basePrice: 27000, maxStack: 50, spoilDays: 7 },
+      { id: 'daging', name: 'Daging Sapi', unit: 'kg', basePrice: 85000, maxStack: 40, spoilDays: 4 },
+      { id: 'minyak', name: 'Minyak Goreng', unit: 'liter', basePrice: 16000, maxStack: 60, spoilDays: 25 },
+      { id: 'gas', name: 'Gas LPG 3kg', unit: 'tabung', basePrice: 22000, maxStack: 30, spoilDays: 99 },
+      { id: 'kemasan', name: 'Plastik & Tusuk', unit: 'pack', basePrice: 8000, maxStack: 120, spoilDays: 99 },
+      { id: 'minuman', name: 'Bubuk Teh/Es', unit: 'pack', basePrice: 15000, maxStack: 80, spoilDays: 20 }
+    ],
+
+    suppliers: [
+      { id: 'pasar', name: 'Toko Kelontong Bu Tini', priceMult: 1.0, reliability: 0.96, desc: 'Harga standar pasar, stok stabil.' },
+      { id: 'grosir', name: 'Agen Grosir Jaya Abadi', priceMult: 0.85, reliability: 0.88, desc: 'Lebih murah 15%, kadang telat kirim.' },
+      { id: 'premium', name: 'Distributor Pangan Prima', priceMult: 1.15, reliability: 1.0, desc: '100% tepat waktu & bahan segar.' }
+    ],
+
+    recipes: [
+      { id: 'cilok_ori', name: 'Cilok Original', unlockLvl: 1, basePrice: 5000, cookTime: 2.5, pop: 90, req: { tapioka: 0.12, terigu: 0.08, bawang: 0.02, garam: 0.03, kecap: 0.04, gas: 0.03, kemasan: 0.05 } },
+      { id: 'cilok_kacang', name: 'Cilok Bumbu Kacang', unlockLvl: 1, basePrice: 7000, cookTime: 3.0, pop: 95, req: { tapioka: 0.12, terigu: 0.08, kacang: 0.06, kecap: 0.04, gas: 0.03, kemasan: 0.05 } },
+      { id: 'es_teh', name: 'Es Teh Manis', unlockLvl: 1, basePrice: 3000, cookTime: 1.2, pop: 88, req: { minuman: 0.06, kemasan: 0.05 } },
+      { id: 'cilok_pedas', name: 'Cilok Pedas Mercon', unlockLvl: 2, basePrice: 8000, cookTime: 3.2, pop: 86, req: { tapioka: 0.12, terigu: 0.08, cabai: 0.05, bawang: 0.02, gas: 0.03, kemasan: 0.05 } },
+      { id: 'cilok_kuah', name: 'Cilok Kuah Kaldu', unlockLvl: 3, basePrice: 9000, cookTime: 3.5, pop: 82, req: { tapioka: 0.12, terigu: 0.08, bawang: 0.03, garam: 0.04, gas: 0.04, kemasan: 0.06 } },
+      { id: 'es_jeruk', name: 'Es Jeruk Segar', unlockLvl: 3, basePrice: 4000, cookTime: 1.5, pop: 80, req: { minuman: 0.08, kemasan: 0.05 } },
+      { id: 'cilok_goreng', name: 'Cilok Goreng Crispy', unlockLvl: 4, basePrice: 9000, cookTime: 3.6, pop: 84, req: { tapioka: 0.12, terigu: 0.08, minyak: 0.06, kecap: 0.04, gas: 0.04, kemasan: 0.05 } },
+      { id: 'cireng', name: 'Cireng Bumbu Rujak', unlockLvl: 5, basePrice: 8000, cookTime: 3.0, pop: 79, req: { tapioka: 0.15, bawang: 0.02, cabai: 0.03, minyak: 0.06, gas: 0.03, kemasan: 0.05 } },
+      { id: 'pop_ice', name: 'Pop Ice Blender', unlockLvl: 5, basePrice: 5000, cookTime: 1.8, pop: 85, req: { minuman: 0.10, kemasan: 0.06 } },
+      { id: 'cilok_telur', name: 'Cilok Isi Telur Puyuh', unlockLvl: 6, basePrice: 11000, cookTime: 4.0, pop: 87, req: { tapioka: 0.12, terigu: 0.08, telur: 0.07, kacang: 0.05, gas: 0.04, kemasan: 0.05 } },
+      { id: 'cimol', name: 'Cimol Bojot Pedas', unlockLvl: 7, basePrice: 8500, cookTime: 3.0, pop: 81, req: { tapioka: 0.16, bawang: 0.03, cabai: 0.04, minyak: 0.06, gas: 0.03, kemasan: 0.05 } },
+      { id: 'cilok_daging', name: 'Cilok Isi Daging Urat', unlockLvl: 8, basePrice: 14000, cookTime: 4.5, pop: 92, req: { tapioka: 0.12, terigu: 0.08, daging: 0.07, kacang: 0.05, gas: 0.04, kemasan: 0.06 } },
+      { id: 'es_cokelat', name: 'Es Cokelat Kental', unlockLvl: 9, basePrice: 7000, cookTime: 2.0, pop: 83, req: { minuman: 0.12, kemasan: 0.06 } },
+      { id: 'batagor', name: 'Batagor Bandung', unlockLvl: 10, basePrice: 13000, cookTime: 4.2, pop: 88, req: { tapioka: 0.12, terigu: 0.10, telur: 0.05, kacang: 0.07, minyak: 0.06, gas: 0.04, kemasan: 0.06 } },
+      { id: 'cilok_mozza', name: 'Cilok Lumer Mozzarella', unlockLvl: 12, basePrice: 16000, cookTime: 4.5, pop: 94, req: { tapioka: 0.12, terigu: 0.08, telur: 0.06, kecap: 0.05, gas: 0.05, kemasan: 0.06 } },
+      { id: 'siomay', name: 'Siomay Komplit', unlockLvl: 14, basePrice: 15000, cookTime: 4.8, pop: 90, req: { tapioka: 0.12, daging: 0.06, telur: 0.05, kacang: 0.07, gas: 0.05, kemasan: 0.06 } },
+      { id: 'cilok_jumbo', name: 'Cilok Jumbo Sultan', unlockLvl: 16, basePrice: 20000, cookTime: 5.5, pop: 96, req: { tapioka: 0.16, daging: 0.09, telur: 0.07, kacang: 0.07, cabai: 0.04, gas: 0.06, kemasan: 0.08 } }
+    ],
+
+    locations: [
+      { id: 'gang', name: 'Gang Perumahan', unlockCost: 0, dailyRent: 15000, demandMult: 1.0, budgetMult: 0.9, competition: 1, ground: '#57534e', accent: '#dc2626', desc: 'Lingkungan warga ramah, sewa murah, cocok merintis.' },
+      { id: 'sekolah', name: 'Depan Sekolah', unlockCost: 150000, dailyRent: 35000, demandMult: 1.45, budgetMult: 0.85, competition: 2, ground: '#64748b', accent: '#2563eb', desc: 'Ramai anak sekolah saat pagi & jam pulang!' },
+      { id: 'pasar', name: 'Pasar Tradisional', unlockCost: 450000, dailyRent: 65000, demandMult: 1.75, budgetMult: 1.05, competition: 3, ground: '#78716c', accent: '#d97706', desc: 'Arus pembeli tinggi sepanjang hari.' },
+      { id: 'kantor', name: 'Area Perkantoran', unlockCost: 1200000, dailyRent: 120000, demandMult: 1.9, budgetMult: 1.35, competition: 3, ground: '#475569', accent: '#0284c7', desc: 'Pekerja kantoran berani bayar lebih untuk cilok premium.' },
+      { id: 'alun', name: 'Alun-Alun Kota', unlockCost: 3000000, dailyRent: 220000, demandMult: 2.3, budgetMult: 1.25, competition: 4, ground: '#3f6212', accent: '#16a34a', desc: 'Pusat keramaian sore & malam minggu!' },
+      { id: 'kuliner', name: 'Kawasan Kuliner', unlockCost: 7500000, dailyRent: 400000, demandMult: 2.7, budgetMult: 1.55, competition: 5, ground: '#581c87', accent: '#c026d3', desc: 'Surga pecinta kuliner & food blogger.' },
+      { id: 'pusat', name: 'Pusat Kota', unlockCost: 18000000, dailyRent: 750000, demandMult: 3.2, budgetMult: 1.8, competition: 5, ground: '#334155', accent: '#eab308', desc: 'Lalu lintas padat merayap, potensi omzet jutaan.' },
+      { id: 'elite', name: 'Kawasan Bisnis Elite', unlockCost: 45000000, dailyRent: 1500000, demandMult: 3.8, budgetMult: 2.3, competition: 6, ground: '#1e293b', accent: '#fbbf24', desc: 'Distrik sultan dengan pelanggan kelas atas.' }
+    ],
+
+    properties: [
+      { id: 'cart_used', name: 'Gerobak Kayu Bekas', tier: 0, buyPrice: 0, dailyOpCost: 5000, maxQueue: 4, speedBonus: 1.0, prestige: 5, desc: 'Gerobak sederhana awal perjuangan.' },
+      { id: 'cart_steel', name: 'Gerobak Stainless LED', tier: 1, buyPrice: 250000, dailyOpCost: 12000, maxQueue: 6, speedBonus: 1.25, prestige: 15, desc: 'Mengkilap, higienis, dan menarik perhatian.' },
+      { id: 'kiosk', name: 'Kios Cilok Permanen', tier: 2, buyPrice: 1000000, dailyOpCost: 30000, maxQueue: 9, speedBonus: 1.5, prestige: 30, desc: 'Tidak kehujanan lagi! Kapasitas antrean besar.' },
+      { id: 'warung', name: 'Warung Cilok & Gorengan', tier: 3, buyPrice: 3500000, dailyOpCost: 75000, maxQueue: 12, speedBonus: 1.85, prestige: 50, desc: 'Dilengkapi meja kursi untuk pelanggan makan di tempat.' },
+      { id: 'foodcourt', name: 'Gerai Food Court Mall', tier: 4, buyPrice: 12000000, dailyOpCost: 180000, maxQueue: 16, speedBonus: 2.25, prestige: 75, desc: 'Stand modern ber-AC dengan arus pengunjung mal.' },
+      { id: 'restaurant', name: 'Restoran Juragan Cilok', tier: 5, buyPrice: 40000000, dailyOpCost: 450000, maxQueue: 22, speedBonus: 3.0, prestige: 100, desc: 'Restoran flagship mewah kebanggaan Nusantara.' }
+    ],
+
+    upgrades: [
+      // Cart & Kitchen
+      { id: 'dandang', cat: 'Gerobak', name: 'Dandang Tembaga Jumbo', maxLvl: 15, baseCost: 35000, mult: 1.55, desc: '+12% kecepatan masak otomatis per level.' },
+      { id: 'kompor', cat: 'Gerobak', name: 'Kompor Tekanan Tinggi', maxLvl: 15, baseCost: 45000, mult: 1.6, desc: '-5% pemakaian Gas LPG & masak lebih cepat.' },
+      { id: 'etalase', cat: 'Gerobak', name: 'Etalase Kaca Hangat', maxLvl: 12, baseCost: 40000, mult: 1.55, desc: '+1 kapasitas antrean & +3% daya tarik.' },
+      { id: 'kulkas', cat: 'Produksi', name: 'Box Pendingin Bahan', maxLvl: 10, baseCost: 60000, mult: 1.7, desc: '+25 kapasitas gudang bahan & cegah basi.' },
+      { id: 'resep_rahasia', cat: 'Produksi', name: 'Racikan Bumbu Rahasia', maxLvl: 15, baseCost: 75000, mult: 1.65, desc: '+8% kepuasan pelanggan & harga jual diterima.' },
+      { id: 'mesin_adonan', cat: 'Produksi', name: 'Mixer Adonan Otomatis', maxLvl: 12, baseCost: 120000, mult: 1.7, desc: '+15% efisiensi bahan baku & produksi.' },
+      // Marketing
+      { id: 'spanduk', cat: 'Marketing', name: 'Spanduk & Neon Box', maxLvl: 12, baseCost: 30000, mult: 1.5, desc: '+10% laju kedatangan pelanggan.' },
+      { id: 'sosmed', cat: 'Marketing', name: 'Promosi TikTok & IG', maxLvl: 15, baseCost: 85000, mult: 1.65, desc: '+14% popularitas brand & peluang viral.' },
+      { id: 'kemasan_brand', cat: 'Marketing', name: 'Kemasan Custom Berlogo', maxLvl: 10, baseCost: 65000, mult: 1.6, desc: '+6% reputasi setiap transaksi selesai.' },
+      // Global & Offline
+      { id: 'manajemen', cat: 'Global', name: 'Sistem Kasir POS', maxLvl: 10, baseCost: 100000, mult: 1.75, desc: '+15% kecepatan pelayanan & akurasi kas.' },
+      { id: 'offline_cap', cat: 'Global', name: 'Manajemen Autopilot', maxLvl: 10, baseCost: 150000, mult: 1.8, desc: '+2 jam batas maksimal pendapatan offline.' },
+      { id: 'franchise_sys', cat: 'Global', name: 'Standar SOP Juragan', maxLvl: 10, baseCost: 300000, mult: 1.9, desc: '+12% pendapatan semua cabang & pasif.' }
+    ],
+
+    employeeRoles: [
+      { id: 'cook', name: 'Juru Masak', baseSalary: 25000, hireCost: 50000, shirt: '#f97316', hat: 'chef', desc: 'Mempercepat proses memasak cilok (+25%/staf).' },
+      { id: 'cashier', name: 'Kasir & Bungkus', baseSalary: 22000, hireCost: 45000, shirt: '#0284c7', hat: 'cap', desc: 'Mempercepat pelayanan & transaksi (+25%/staf).' },
+      { id: 'waiter', name: 'Pramusaji', baseSalary: 20000, hireCost: 40000, shirt: '#16a34a', hat: 'none', desc: 'Menambah kapasitas antrean (+2) & kepuasan.' },
+      { id: 'cleaner', name: 'Petugas Kebersihan', baseSalary: 18000, hireCost: 35000, shirt: '#eab308', hat: 'none', desc: 'Menjaga higienitas & mencegah inspeksi buruk.' },
+      { id: 'delivery', name: 'Kurir Antar', baseSalary: 28000, hireCost: 65000, shirt: '#15803d', hat: 'ojol', desc: 'Menghasilkan pesanan online otomatis tiap detik.' },
+      { id: 'manager', name: 'Manajer Toko', baseSalary: 55000, hireCost: 180000, shirt: '#7c3aed', hat: 'peci', desc: 'Meningkatkan efisiensi seluruh tim +20%.' }
+    ],
+
+    customerTypes: [
+      { id: 'sekolah', name: 'Anak Sekolah', budget: 12000, patience: 18, shirt: '#ffffff', pants: '#1d4ed8', hair: '#1c1917', fav: ['cilok_ori', 'cilok_kacang', 'pop_ice'] },
+      { id: 'mahasiswa', name: 'Mahasiswa', budget: 22000, patience: 22, shirt: '#374151', pants: '#111827', hair: '#1c1917', fav: ['cilok_pedas', 'cimol', 'es_teh'] },
+      { id: 'kantoran', name: 'Pekerja Kantoran', budget: 45000, patience: 15, shirt: '#e0f2fe', pants: '#1e293b', hair: '#1c1917', fav: ['cilok_daging', 'siomay', 'es_jeruk'] },
+      { id: 'irt', name: 'Ibu Rumah Tangga', budget: 35000, patience: 25, shirt: '#f472b6', pants: '#831843', hairStyle: 'hijab', hijabColor: '#fbcfe8', fav: ['cilok_kuah', 'batagor', 'cilok_telur'] },
+      { id: 'ojol', name: 'Driver Ojol', budget: 25000, patience: 16, shirt: '#16a34a', pants: '#1c1917', hat: 'ojol', fav: ['cilok_goreng', 'es_teh', 'cireng'] },
+      { id: 'bocil', name: 'Anak Kecil', budget: 8000, patience: 14, shirt: '#facc15', pants: '#dc2626', hairStyle: 'spiky', fav: ['cilok_ori', 'pop_ice'] },
+      { id: 'blogger', name: 'Food Blogger', budget: 80000, patience: 24, shirt: '#a855f7', pants: '#1e1b4b', hairStyle: 'long', fav: ['cilok_mozza', 'cilok_jumbo', 'es_cokelat'] },
+      { id: 'loyal', name: 'Pelanggan Setia', budget: 50000, patience: 30, shirt: '#ea580c', pants: '#431407', hat: 'peci', fav: ['cilok_kacang', 'cilok_daging'] },
+      { id: 'cerewet', name: 'Pembeli Cerewet', budget: 30000, patience: 11, shirt: '#be123c', pants: '#1f2937', hairStyle: 'long', fav: ['cilok_kuah', 'siomay'] },
+      { id: 'sultan', name: 'Pelanggan Misterius', budget: 150000, patience: 28, shirt: '#171717', pants: '#09090b', hat: 'peci', fav: ['cilok_jumbo', 'cilok_mozza'] }
+    ],
+
+    // 52 Unique Indonesian Street-Food Events
+    events: [
+      { id: 'e1', cat: 'Harian', title: 'Hujan Deras Tiba-Tiba', desc: 'Langit mendung lalu hujan deras! Pelanggan berteduh tapi peminat cilok kuah naik.', choices: [{ text: 'Jualan Terus (+Kuah)', fn: s => { s.weather = 'heavy_rain'; s.rep += 2; return 'Pelanggan terharu kegigihanmu! Reputasi +2.'; } }, { text: 'Tutup Sementara', fn: s => { s.isOpen = false; return 'Lapak ditutup demi keamanan.'; } }] },
+      { id: 'e2', cat: 'Harian', title: 'Gas LPG Mendadak Habis!', desc: 'Tabung gas mendesis habis di tengah antrean!', choices: [{ text: 'Beli Gas Eceran (Rp 25.000)', fn: s => { s.cash -= 25000; s.inventory.gas = (s.inventory.gas || 0) + 1; return 'Gas terpasang! Masak lanjut.'; } }, { text: 'Tunggu Kiriman (-3 Rep)', fn: s => { s.rep = Math.max(0, s.rep - 3); return 'Pelanggan kecewa menunggu.'; } }] },
+      { id: 'e3', cat: 'Lucu', title: 'Kucing Oren Mencuri Cilok!', desc: 'Seekor kucing oren garang menyambar 3 tusuk cilok dari panci!', choices: [{ text: 'Ikhlaskan & Kasih Makan', fn: s => { s.rep += 3; return 'Warga memuji kebaikanmu pada kucing! Reputasi +3.'; } }, { text: 'Usir Pakai Centong', fn: s => { return 'Kucing kabur sambil mengeong kesal.'; } }] },
+      { id: 'e4', cat: 'Lucu', title: 'Bocil Minta Cilok Gratis', desc: 'Anak kecil menatap panci cilok sambil menghitung uang receh kurang Rp 2.000.', choices: [{ text: 'Kasih Gratis 1 Porsi', fn: s => { s.rep += 4; return 'Bocil senang bukan main! Doanya bikin laris (+4 Rep).'; } }, { text: 'Kasih Setengah Porsi', fn: s => { s.rep += 1; return 'Tetap dapat senyuman manis (+1 Rep).'; } }] },
+      { id: 'e5', cat: 'Peluang', title: 'Pesanan Sekolah 100 Porsi!', desc: 'Panitia acara sekolah memesan 100 porsi cilok dadakan!', choices: [{ text: 'Terima Pesanan (+Rp 350.000)', fn: s => { if ((s.inventory.tapioka || 0) >= 5) { s.inventory.tapioka -= 5; s.cash += 350000; s.stats.totalRev += 350000; s.rep += 5; return 'Pesanan sukses besar! +Rp 350.000 & +5 Rep.'; } else { s.rep -= 2; return 'Stok tapioka kurang! Gagal memenuhi pesanan.'; } } }, { text: 'Tolak Halus', fn: s => 'Pesanan ditolak karena stok terbatas.' }] },
+      { id: 'e6', cat: 'Peluang', title: 'Food Blogger Viral Datang!', desc: 'Konten kreator kuliner terkenal sedang merekam gerobakmu!', choices: [{ text: 'Sajikan Porsi Spesial Terbaik', fn: s => { s.rep += 10; s.viralTimer = 120; return 'Videomu FYP! Pelanggan membludak selama 2 menit!'; } }, { text: 'Layani Biasa Saja', fn: s => { s.rep += 3; return 'Review positif didapat (+3 Rep).'; } }] },
+      { id: 'e7', cat: 'Tantangan', title: 'Harga Tepung Tapioka Naik!', desc: 'Pasokan tapioka langka, harga pasar naik sementara hari ini.', choices: [{ text: 'Terima Nasib', fn: s => { s.priceSurge = 1.25; return 'Harga bahan naik 25% hari ini.'; } }] },
+      { id: 'e8', cat: 'Tantangan', title: 'Inspeksi Kebersihan Dinas', desc: 'Petugas kesehatan memeriksa kebersihan gerobak dan bahan.', choices: [{ text: 'Tunjukkan Kebersihan', fn: s => { if (s.hygiene >= 60) { s.rep += 6; s.cash += 50000; return 'Lulus sertifikat higienis! +Rp 50.000 & +6 Rep.'; } else { s.cash -= 40000; s.rep -= 5; return 'Kena denda kebersihan Rp 40.000!'; } } }] },
+      { id: 'e9', cat: 'Lucu', title: 'Bapak-Bapak Nawar Harga', desc: '"Mas, beli 3 porsi Rp 10.000 aja ya, buat tetangga!"', choices: [{ text: 'Kasih Harga Teman', fn: s => { s.cash += 10000; s.rep += 2; return 'Bapak senang & jadi langganan tetap!'; } }, { text: 'Harga Pas Pak!', fn: s => 'Bapak tetap beli 2 porsi dengan harga normal.' }] },
+      { id: 'e10', cat: 'Lucu', title: 'Pelanggan Salah Transfer QRIS', desc: 'Pelanggan transfer Rp 50.000 untuk cilok Rp 5.000 lalu pergi!', choices: [{ text: 'Kejar & Kembalikan', fn: s => { s.rep += 8; return 'Kejujuranmu viral di grup WA warga! +8 Rep.'; } }, { text: 'Simpan Buat Kembalian Besok', fn: s => { s.cash += 45000; return 'Kas bertambah +Rp 45.000.'; } }] },
+      { id: 'e11', cat: 'Peluang', title: 'Pesanan Rapat Kantor', desc: 'Kantor kecamatan memesan paket cilok & es teh untuk rapat.', choices: [{ text: 'Kirim Paket (+Rp 250.000)', fn: s => { s.cash += 250000; s.stats.totalRev += 250000; s.rep += 4; return 'Pesanan kantor beres! +Rp 250.000.'; } }] },
+      { id: 'e12', cat: 'Harian', title: 'Kompor Mampet Jelaga', desc: 'Api kompor mengecil dan berwarna merah.', choices: [{ text: 'Servis Cepat (Rp 15.000)', fn: s => { s.cash -= 15000; return 'Api biru kembali menyala kencang!'; } }, { text: 'Bersihkan Sendiri', fn: s => { return 'Lumayan membaik meski tangan belepotan.'; } }] },
+      { id: 'e13', cat: 'Lucu', title: 'Saingan Pasang Speaker Keras', desc: 'Pedagang sebelah memutar dangdut koplo full volume.', choices: [{ text: 'Ikut Joget Santai', fn: s => { s.rep += 3; return 'Suasana makin meriah, pembeli ikut terhibur!'; } }, { text: 'Pasang Promo Diskon', fn: s => { s.viralTimer = 60; return 'Pembeli tetap memilih cilokmu!'; } }] },
+      { id: 'e14', cat: 'Musiman', title: 'Berbagi Takjil Ramadan', desc: 'Warga sekitar mengajak kolaborasi paket takjil berbuka.', choices: [{ text: 'Sedekah 20 Porsi', fn: s => { s.rep += 12; return 'Berkah Ramadan! Reputasi melesat +12.'; } }, { text: 'Jual Paket Takjil (+Rp 180.000)', fn: s => { s.cash += 180000; return 'Paket takjil ludes terjual!'; } }] },
+      { id: 'e15', cat: 'Musiman', title: 'Lomba 17 Agustus Kampung', desc: 'Karang taruna mengadakan lomba makan cilok pedas!', choices: [{ text: 'Sponsori Acara (Rp 50.000)', fn: s => { s.cash -= 50000; s.rep += 10; s.viralTimer = 90; return 'Brand cilokmu disebut MC seharian!'; } }] }
+    ].concat(
+      // Programmatically expand to 52 rich unique Indonesian street-food events
+      [
+        ['Ban Gerobak Bocor', 'Harian', 'Ban gerobak kempes kena paku di jalan.', -15000, 0],
+        ['Listrik Lingkungan Padam', 'Harian', 'Lampu jalan mati, untung bawa lampu emergency.', 0, 1],
+        ['Jalan Depan Ditutup Hajatan', 'Harian', 'Ada tenda pernikahan warga! Tamu undangan jajan cilok.', 120000, 3],
+        ['Bumbu Kacang Keasinan', 'Harian', 'Takaran garam sedikit berlebih, segera diencerkan.', -10000, -1],
+        ['Saus Sambal Tumpah', 'Lucu', 'Botol saus terjatuh saat melayani pembeli terburu-buru.', -12000, 0],
+        ['Gerobak Terserempet Sepeda', 'Lucu', 'Anak kecil belajar sepeda menyenggol roda gerobak.', 0, 2],
+        ['Pelanggan Minta Utang', 'Lucu', 'Tetangga lupa bawa dompet, janji bayar besok.', 0, 2],
+        ['Driver Ojol Borong', 'Peluang', 'Komunitas ojol mampir istirahat & borong cilok.', 95000, 4],
+        ['Arisan Ibu-Ibu RT', 'Peluang', 'Ibu-ibu arisan memesan cilok kuah & es jeruk.', 140000, 4],
+        ['Bazar UMKM Kecamatan', 'Peluang', 'Stand cilokmu laris manis di bazar akhir pekan!', 280000, 6],
+        ['Festival Kuliner Malam', 'Peluang', 'Pengunjung malam minggu memadati area jualan.', 320000, 7],
+        ['Kontrak Kantin Pabrik', 'Peluang', 'Karyawan pabrik berlangganan cilok tiap istirahat.', 400000, 5],
+        ['Harga Cabai Melonjak', 'Tantangan', 'Musim hujan bikin harga cabai rawit meroket.', -20000, 0],
+        ['Pesaing Baru Buka Lapak', 'Tantangan', 'Ada gerobak baru mangkal 50 meter dari sini.', 0, -2],
+        ['Review Bintang 1 Palsu', 'Tantangan', 'Akun anonim memberi ulasan buruk, pelanggan setia membela.', 0, -1],
+        ['Bahan Baku Telat Datang', 'Tantangan', 'Kurir supplier terjebak macet di jalan raya.', 0, -1],
+        ['Tagihan Kebersihan Pasar', 'Tantangan', 'Iuran kebersihan bulanan lingkungan ditagih.', -25000, 1],
+        ['Malam Tahun Baru', 'Musiman', 'Kembang api meriah! Penjualan malam hari berlipat.', 300000, 6],
+        ['Libur Lebaran', 'Musiman', 'Pemudik kangen jajanan kampung halaman!', 450000, 8],
+        ['Pasar Malam Kampung', 'Musiman', 'Komidi putar berputar, anak-anak antre cilok.', 220000, 5],
+        ['Cuaca Cerah Berangin', 'Harian', 'Cuaca sangat bersahabat, warga ramai jalan sore.', 60000, 2],
+        ['Tusuk Sate Habis', 'Harian', 'Beli cepat tusuk bambu di warung sebelah.', -8000, 0],
+        ['Panci Dandang Bocor Halus', 'Harian', 'Tambal panci di tukang patri keliling.', -20000, 0],
+        ['Pelanggan Kasih Tip', 'Lucu', '"Kembaliannya ambil aja mas, ciloknya enak banget!"', 25000, 3],
+        ['Anak Kos Borong Akhir Bulan', 'Lucu', 'Cilok penyelamat anak kos di tanggal tua!', 55000, 4],
+        ['Turis Asing Coba Cilok', 'Lucu', 'Bule penasaran mencoba cilok bumbu kacang dan ketagihan!', 75000, 7],
+        ['Konten Review Jujur', 'Peluang', 'Vlogger lokal memuji tekstur cilok yang kenyal pas.', 110000, 6],
+        ['Ulang Tahun Anak Tetangga', 'Peluang', 'Pesanan 60 cup cilok untuk bingkisan ulang tahun.', 180000, 4],
+        ['Turnamen Futsal Kampung', 'Peluang', 'Penonton & pemain haus dan lapar setelah bertanding.', 160000, 4],
+        ['Pengajian Akbar', 'Peluang', 'Jamaah membeli jajanan hangat selepas acara.', 190000, 5],
+        ['Hujan Angin Kencang', 'Tantangan', 'Terpal gerobak hampir terbang tertiup angin.', -15000, 0],
+        ['Minyak Goreng Langka', 'Tantangan', 'Harus membeli minyak goreng kemasan premium.', -22000, 0],
+        ['Komplain Kurang Pedas', 'Tantangan', 'Pelanggan minta tambahan sambal gratis.', 0, 1],
+        ['Promo Tanggal Kembar', 'Peluang', 'Antusiasme pembeli meningkat berkat promo spesial.', 135000, 4],
+        ['Hari Guru Nasional', 'Musiman', 'Murid-murid mentraktir guru jajan cilok!', 150000, 5],
+        ['Libur Akhir Pekan', 'Musiman', 'Keluarga berjalan-jalan santai di sekitar lapak.', 125000, 3],
+        ['Gerobak Baru Dicat Ulang', 'Harian', 'Tampilan gerobak makin segar dan bersih.', -18000, 3]
+      ].map((e, idx) => ({
+        id: 'ex_' + idx,
+        cat: e[1],
+        title: e[0],
+        desc: e[2],
+        choices: [{
+          text: e[3] >= 0 ? `Mantap! (+${Utils.rp(e[3])})` : `Atasi (${Utils.rp(e[3])})`,
+          fn: s => {
+            s.cash += e[3];
+            if (e[3] > 0) s.stats.totalRev += e[3];
+            s.rep = Utils.clamp(s.rep + e[4], 0, 100);
+            return `${e[2]} (${e[3] >= 0 ? '+' : ''}${Utils.rp(e[3])}, Rep ${e[4] >= 0 ? '+' : ''}${e[4]})`;
+          }
+        }]
+      }))
+    ),
+
+    quests: [
+      { id: 'q1', title: 'Langkah Pertama Juragan', desc: 'Jual 25 porsi cilok pertamamu.', target: 25, stat: 'portionsSold', rewardCash: 50000, rewardRep: 5 },
+      { id: 'q2', title: 'Omzet Ratusan Ribu', desc: 'Kumpulkan total omzet Rp 250.000.', target: 250000, stat: 'totalRev', rewardCash: 100000, rewardRep: 8 },
+      { id: 'q3', title: 'Juragan 100 Porsi', desc: 'Jual total 100 porsi makanan & minuman.', target: 100, stat: 'portionsSold', rewardCash: 175000, rewardRep: 10 },
+      { id: 'q4', title: 'Mulai Ekspansi Tim', desc: 'Rekrut minimal 1 karyawan.', target: 1, stat: 'employeesHired', rewardCash: 120000, rewardRep: 6 },
+      { id: 'q5', title: 'Variasi Menu Nusantara', desc: 'Buka minimal 5 resep menu berbeda.', target: 5, stat: 'recipesUnlocked', rewardCash: 200000, rewardRep: 10 },
+      { id: 'q6', title: 'Tembus Sejuta Pertama', desc: 'Kumpulkan total omzet Rp 1.000.000.', target: 1000000, stat: 'totalRev', rewardCash: 350000, rewardRep: 15 },
+      { id: 'q7', title: 'Juragan 500 Porsi', desc: 'Jual total 500 porsi jajanan.', target: 500, stat: 'portionsSold', rewardCash: 600000, rewardRep: 15 },
+      { id: 'q8', title: 'Punya Tempat Permanen', desc: 'Tingkatkan properti minimal ke Kios Permanen.', target: 2, stat: 'propertyTier', rewardCash: 500000, rewardRep: 20 },
+      { id: 'q9', title: 'Miliarder Cilok', desc: 'Capai total omzet Rp 10.000.000.', target: 10000000, stat: 'totalRev', rewardCash: 2500000, rewardRep: 25 }
+    ],
+
+    rivals: [
+      { id: 'r1', name: 'Cilok Bang Jago', priceFactor: 0.95, rep: 55, share: 32, promo: false, specialty: 'Cilok Pedas' },
+      { id: 'r2', name: 'Cimol & Cilok Kang Ujang', priceFactor: 1.05, rep: 62, share: 28, promo: false, specialty: 'Cimol Bojot' },
+      { id: 'r3', name: 'Juragan Bakso & Cilok', priceFactor: 1.15, rep: 70, share: 25, promo: false, specialty: 'Cilok Daging' }
+    ]
+  };
+
+  // ============================================================================
+  // 5. HYBRID 2.5D WORLD RENDERER (Three.js 3D Diorama + 2D Pixel Billboard Sprites)
+  // ============================================================================
+  const World3D = {
+    scene: null,
+    camera: null,
+    renderer: null,
+    dirLight: null,
+    ambLight: null,
+    worldGroup: null,
+    envGroup: null,
+    playerSprite: null,
+    cartSprite: null,
+    rivalSprite: null,
+    customerSprites: [],
+    employeeSprites: [],
+    rainSystem: null,
+    streetLampLights: [],
+    camAngle: Math.PI / 4,
+    camZoom: 1.0,
+    isDragging: false,
+    prevMouse: { x: 0, y: 0 },
+    animClock: 0,
+
+    init() {
+      const container = document.getElementById('game-canvas-container');
+      this.scene = new THREE.Scene();
+      this.scene.background = new THREE.Color('#7dd3fc');
+      this.scene.fog = new THREE.FogExp2('#bae6fd', 0.014);
+
+      const aspect = window.innerWidth / window.innerHeight;
+      const d = 14;
+      this.camera = new THREE.OrthographicCamera(-d * aspect, d * aspect, d, -d, 0.1, 100);
+      this.updateCameraPos();
+
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(this.renderer.domElement);
+
+      // Lighting
+      this.ambLight = new THREE.AmbientLight('#fffbeb', 0.72);
+      this.scene.add(this.ambLight);
+
+      this.dirLight = new THREE.DirectionalLight('#fef08a', 0.85);
+      this.dirLight.position.set(16, 26, 14);
+      this.dirLight.castShadow = true;
+      this.dirLight.shadow.mapSize.width = 1024;
+      this.dirLight.shadow.mapSize.height = 1024;
+      const s = 22;
+      this.dirLight.shadow.camera.left = -s;
+      this.dirLight.shadow.camera.right = s;
+      this.dirLight.shadow.camera.top = s;
+      this.dirLight.shadow.camera.bottom = -s;
+      this.scene.add(this.dirLight);
+
+      this.worldGroup = new THREE.Group();
+      this.envGroup = new THREE.Group();
+      this.worldGroup.add(this.envGroup);
+      this.scene.add(this.worldGroup);
+
+      this.buildEnvironment('gang');
+      this.buildCoreSprites();
+      this.buildRainSystem();
+      this.bindControls();
+
+      window.addEventListener('resize', () => this.onResize());
+    },
+
+    updateCameraPos() {
+      const dist = 24;
+      this.camera.position.set(
+        Math.cos(this.camAngle) * dist,
+        18,
+        Math.sin(this.camAngle) * dist
+      );
+      this.camera.lookAt(0, 1.2, 0);
+      this.camera.zoom = this.camZoom;
+      this.camera.updateProjectionMatrix();
+    },
+
+    bindControls() {
+      const dom = this.renderer.domElement;
+      dom.addEventListener('mousedown', e => {
+        this.isDragging = true;
+        this.prevMouse = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mouseup', () => { this.isDragging = false; });
+      window.addEventListener('mousemove', e => {
+        if (!this.isDragging) return;
+        const dx = e.clientX - this.prevMouse.x;
+        this.camAngle += dx * 0.008;
+        this.prevMouse = { x: e.clientX, y: e.clientY };
+        this.updateCameraPos();
+      });
+      dom.addEventListener('wheel', e => {
+        this.camZoom = Utils.clamp(this.camZoom - e.deltaY * 0.0008, 0.65, 1.85);
+        this.updateCameraPos();
+      }, { passive: true });
+
+      // Touch controls
+      dom.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          this.isDragging = true;
+          this.prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      dom.addEventListener('touchmove', e => {
+        if (this.isDragging && e.touches.length === 1) {
+          const dx = e.touches[0].clientX - this.prevMouse.x;
+          this.camAngle += dx * 0.01;
+          this.prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          this.updateCameraPos();
+        }
+      }, { passive: true });
+      dom.addEventListener('touchend', () => { this.isDragging = false; });
+    },
+
+    onResize() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const d = 14;
+      this.camera.left = -d * aspect;
+      this.camera.right = d * aspect;
+      this.camera.top = d;
+      this.camera.bottom = -d;
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(window.innerWidth, window.innerHeight);
+    },
+
+    // Build Stylized Low-Poly 3D Indonesian Neighborhood Diorama
+    buildEnvironment(locId) {
+      while (this.envGroup.children.length) {
+        this.envGroup.remove(this.envGroup.children[0]);
+      }
+      this.streetLampLights = [];
+
+      const loc = GAME_DATA.locations.find(l => l.id === locId) || GAME_DATA.locations[0];
+
+      // Base Diorama Platform
+      const baseGeo = new THREE.BoxGeometry(34, 1.5, 34);
+      const baseMat = new THREE.MeshLambertMaterial({ color: '#4d7c0f' });
+      const base = new THREE.Mesh(baseGeo, baseMat);
+      base.position.y = -0.75;
+      base.receiveShadow = true;
+      this.envGroup.add(base);
+
+      // Soil side rim
+      const rimGeo = new THREE.BoxGeometry(34.4, 1.2, 34.4);
+      const rimMat = new THREE.MeshLambertMaterial({ color: '#78350f' });
+      const rim = new THREE.Mesh(rimGeo, rimMat);
+      rim.position.y = -1.2;
+      this.envGroup.add(rim);
+
+      // Asphalt Road (Z axis)
+      const roadGeo = new THREE.BoxGeometry(8.5, 0.12, 34);
+      const roadMat = new THREE.MeshLambertMaterial({ color: '#334155' });
+      const road = new THREE.Mesh(roadGeo, roadMat);
+      road.position.set(1.5, 0.06, 0);
+      road.receiveShadow = true;
+      this.envGroup.add(road);
+
+      // Road Center Dashed Lines
+      const dashMat = new THREE.MeshBasicMaterial({ color: '#f8fafc' });
+      for (let z = -14; z <= 14; z += 4) {
+        const dash = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.14, 1.8), dashMat);
+        dash.position.set(1.5, 0.07, z);
+        this.envGroup.add(dash);
+      }
+
+      // Paving Sidewalks (Trotoar)
+      const swMat = new THREE.MeshLambertMaterial({ color: '#d6d3d1' });
+      const swLeft = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.24, 34), swMat);
+      swLeft.position.set(-5.0, 0.12, 0);
+      swLeft.receiveShadow = true;
+      this.envGroup.add(swLeft);
+
+      const swRight = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.24, 34), swMat);
+      swRight.position.set(8.0, 0.12, 0);
+      swRight.receiveShadow = true;
+      this.envGroup.add(swRight);
+
+      // Indonesian Houses / Buildings along left and right
+      const houseConfigs = [
+        { x: -11.5, z: -10, w: 6, h: 4.2, d: 6.5, wall: '#fef3c7', roof: loc.accent },
+        { x: -11.5, z: -1.5, w: 6.5, h: 3.8, d: 6, wall: '#e0f2fe', roof: '#b91c1c' },
+        { x: -11.5, z: 8.5, w: 6, h: 4.6, d: 7, wall: '#dcfce7', roof: '#c2410c' },
+        { x: 13.0, z: -9, w: 6, h: 4.4, d: 6.5, wall: '#ffedd5', roof: '#9a3412' },
+        { x: 13.0, z: 2.5, w: 5.5, h: 3.5, d: 5.5, wall: '#fef9c3', roof: '#15803d' },
+        { x: 13.0, z: 11, w: 6, h: 4.2, d: 6, wall: '#f3e8ff', roof: '#7e22ce' }
+      ];
+
+      houseConfigs.forEach(hc => {
+        const g = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(hc.w, hc.h, hc.d),
+          new THREE.MeshLambertMaterial({ color: hc.wall })
+        );
+        body.position.y = hc.h / 2;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        g.add(body);
+
+        // Terracotta Pyramid/Gable Roof
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(Math.max(hc.w, hc.d) * 0.76, 2.5, 4),
+          new THREE.MeshLambertMaterial({ color: hc.roof })
+        );
+        roof.position.y = hc.h + 1.25;
+        roof.rotation.y = Math.PI / 4;
+        roof.castShadow = true;
+        g.add(roof);
+
+        // Door & Windows
+        const door = new THREE.Mesh(
+          new THREE.BoxGeometry(0.15, 1.8, 1.0),
+          new THREE.MeshLambertMaterial({ color: '#78350f' })
+        );
+        door.position.set(hc.x < 0 ? hc.w / 2 + 0.05 : -hc.w / 2 - 0.05, 0.9, 0);
+        g.add(door);
+
+        const win = new THREE.Mesh(
+          new THREE.BoxGeometry(0.15, 1.0, 1.2),
+          new THREE.MeshLambertMaterial({ color: '#38bdf8' })
+        );
+        win.position.set(hc.x < 0 ? hc.w / 2 + 0.05 : -hc.w / 2 - 0.05, 2.2, 1.7);
+        g.add(win);
+
+        g.position.set(hc.x, 0, hc.z);
+        this.envGroup.add(g);
+      });
+
+      // Tropical Trees & Bushes
+      const treeCoords = [
+        [-7.5, -14], [-7.5, 4], [-7.5, 14], [10.5, -14], [10.5, -3], [10.5, 7]
+      ];
+      treeCoords.forEach(([tx, tz]) => {
+        const tg = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.28, 0.4, 2.4, 6),
+          new THREE.MeshLambertMaterial({ color: '#78350f' })
+        );
+        trunk.position.y = 1.2;
+        trunk.castShadow = true;
+        tg.add(trunk);
+
+        const crown1 = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.5, 0),
+          new THREE.MeshLambertMaterial({ color: '#16a34a' })
+        );
+        crown1.position.y = 3.1;
+        crown1.castShadow = true;
+        tg.add(crown1);
+
+        const crown2 = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1.1, 0),
+          new THREE.MeshLambertMaterial({ color: '#22c55e' })
+        );
+        crown2.position.set(0.6, 3.8, 0.4);
+        tg.add(crown2);
+
+        tg.position.set(tx, 0, tz);
+        this.envGroup.add(tg);
+      });
+
+      // Street Lamps (with glowing bulbs at night)
+      [[-3.3, -8], [-3.3, 8], [6.3, -4], [6.3, 10]].forEach(([lx, lz]) => {
+        const lg = new THREE.Group();
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.14, 4.5, 6),
+          new THREE.MeshLambertMaterial({ color: '#1e293b' })
+        );
+        pole.position.y = 2.25;
+        lg.add(pole);
+
+        const bulbMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), bulbMat);
+        bulb.position.y = 4.6;
+        lg.add(bulb);
+
+        const pt = new THREE.PointLight('#fbbf24', 0, 12);
+        pt.position.y = 4.4;
+        lg.add(pt);
+        this.streetLampLights.push(pt);
+
+        lg.position.set(lx, 0, lz);
+        this.envGroup.add(lg);
+      });
+
+      // Parked Indonesian Motorbike (Motor Bebek/Matic)
+      const moto = new THREE.Group();
+      const mBody = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 1.6), new THREE.MeshLambertMaterial({ color: '#dc2626' }));
+      mBody.position.y = 0.65;
+      moto.add(mBody);
+      const w1 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.2, 8), new THREE.MeshLambertMaterial({ color: '#09090b' }));
+      w1.rotation.z = Math.PI / 2;
+      w1.position.set(0, 0.32, 0.55);
+      moto.add(w1);
+      const w2 = w1.clone();
+      w2.position.z = -0.55;
+      moto.add(w2);
+      moto.position.set(-6.8, 0.24, -5.2);
+      this.envGroup.add(moto);
+
+      // Wooden Bench
+      const bench = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.45, 2.2),
+        new THREE.MeshLambertMaterial({ color: '#92400e' })
+      );
+      bench.position.set(-6.8, 0.45, 3.2);
+      bench.castShadow = true;
+      this.envGroup.add(bench);
+    },
+
+    // Convert 2D Pixel Canvas into Crisp 3D Billboard Sprite
+    createPixelSprite(canvas, scaleW, scaleH) {
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(scaleW, scaleH, 1);
+      sp.center.set(0.5, 0); // Anchor at bottom feet/wheels
+      return sp;
+    },
+
+    updateSpriteTexture(sprite, canvas) {
+      if (!sprite) return;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      if (sprite.material.map) sprite.material.map.dispose();
+      sprite.material.map = tex;
+      sprite.material.needsUpdate = true;
+    },
+
+    buildCoreSprites() {
+      // Cilok Cart at (-4.6, 0.24, 0)
+      const cartCanvas = PixelArt.generateCartSprite(0, '#d97706', true);
+      this.cartSprite = this.createPixelSprite(cartCanvas, 3.6, 2.7);
+      this.cartSprite.position.set(-4.8, 0.24, 0);
+      this.scene.add(this.cartSprite);
+
+      // Player Character standing beside Cart
+      const pCanvas = PixelArt.generateCharacterSprite({ hat: 'peci', apron: 'white', shirt: '#dc2626', frame: 0 });
+      this.playerSprite = this.createPixelSprite(pCanvas, 1.55, 2.05);
+      this.playerSprite.position.set(-6.1, 0.24, 0.3);
+      this.scene.add(this.playerSprite);
+
+      // Rival Vendor Cart across the street
+      const rCartCanvas = PixelArt.generateCartSprite(0, '#2563eb', true);
+      this.rivalSprite = this.createPixelSprite(rCartCanvas, 3.4, 2.55);
+      this.rivalSprite.position.set(7.6, 0.24, -2.5);
+      this.scene.add(this.rivalSprite);
+    },
+
+    refreshPlayerAndCartVisuals(state) {
+      if (!state) return;
+      const prop = GAME_DATA.properties[state.propertyTier] || GAME_DATA.properties[0];
+      const visualTier = Math.min(2, prop.tier);
+      const cartCanvas = PixelArt.generateCartSprite(visualTier, state.cartColor || '#d97706', state.isOpen);
+      this.updateSpriteTexture(this.cartSprite, cartCanvas);
+    },
+
+    buildRainSystem() {
+      const count = 450;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count * 3; i += 3) {
+        pos[i] = Utils.rand(-16, 16);
+        pos[i + 1] = Utils.rand(0, 18);
+        pos[i + 2] = Utils.rand(-16, 16);
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({ color: '#bae6fd', size: 0.18, transparent: true, opacity: 0.75 });
+      this.rainSystem = new THREE.Points(geo, mat);
+      this.rainSystem.visible = false;
+      this.scene.add(this.rainSystem);
+    },
+
+    syncEmployees(state) {
+      while (this.employeeSprites.length) {
+        this.scene.remove(this.employeeSprites.pop());
+      }
+      let idx = 0;
+      Object.entries(state.employees).forEach(([roleId, count]) => {
+        const role = GAME_DATA.employeeRoles.find(r => r.id === roleId);
+        if (!role) return;
+        const showCount = Math.min(count, 2);
+        for (let i = 0; i < showCount; i++) {
+          const canvas = PixelArt.generateCharacterSprite({
+            shirt: role.shirt,
+            hat: role.hat,
+            apron: 'white',
+            frame: 3
+          });
+          const sp = this.createPixelSprite(canvas, 1.45, 1.95);
+          sp.position.set(-5.8 + (idx % 2) * 0.6, 0.24, -1.6 - idx * 0.9);
+          this.scene.add(sp);
+          this.employeeSprites.push(sp);
+          idx++;
+        }
+      });
+    },
+
+    spawnVisualCustomer(custType) {
+      const canvas = PixelArt.generateCharacterSprite({
+        shirt: custType.shirt,
+        pants: custType.pants,
+        hair: custType.hair || '#1c1917',
+        hairStyle: custType.hairStyle || 'short',
+        hijabColor: custType.hijabColor,
+        hat: custType.hat || 'none',
+        frame: 1
+      });
+      const sp = this.createPixelSprite(canvas, 1.5, 2.0);
+      const fromNorth = Math.random() > 0.5;
+      const startZ = fromNorth ? -15 : 15;
+      sp.position.set(-3.8, 0.24, startZ);
+      this.scene.add(sp);
+
+      const ent = {
+        sprite: sp,
+        type: custType,
+        state: 'walking_in', // walking_in -> queuing -> leaving
+        targetZ: 0,
+        leaveZ: fromNorth ? 16 : -16,
+        animT: Math.random() * 10
+      };
+      this.customerSprites.push(ent);
+      return ent;
+    },
+
+    // Project 3D world position to 2D screen coordinates for speech bubbles & +Rp popups
+    projectToScreen(vec3) {
+      const v = vec3.clone();
+      v.project(this.camera);
+      return {
+        x: (v.x * 0.5 + 0.5) * window.innerWidth,
+        y: (-(v.y * 0.5) + 0.5) * window.innerHeight
+      };
+    },
+
+    spawnFloatingPopup(text, color = '#4ade80', pos3 = null) {
+      const p = pos3 || new THREE.Vector3(-4.8, 3.1, 0);
+      const screen = this.projectToScreen(p);
+      const el = document.createElement('div');
+      el.className = 'float-popup';
+      el.style.left = `${screen.x}px`;
+      el.style.top = `${screen.y}px`;
+      el.style.color = color;
+      el.textContent = text;
+      document.getElementById('world-overlays').appendChild(el);
+      setTimeout(() => el.remove(), 1300);
+    },
+
+    updateLightingAndWeather(state) {
+      const hr = Math.floor(state.timeMinutes / 60);
+      let sky = '#7dd3fc';
+      let amb = 0.75;
+      let dir = 0.85;
+      let lampOn = 0;
+
+      if (hr >= 5 && hr < 11) {
+        sky = '#bae6fd'; amb = 0.78; dir = 0.85;
+      } else if (hr >= 11 && hr < 16) {
+        sky = '#38bdf8'; amb = 0.85; dir = 1.0;
+      } else if (hr >= 16 && hr < 19) {
+        sky = '#fb923c'; amb = 0.65; dir = 0.75; lampOn = 0.6;
+      } else {
+        sky = '#0f172a'; amb = 0.35; dir = 0.25; lampOn = 1.4;
+      }
+
+      if (state.weather === 'rain' || state.weather === 'heavy_rain') {
+        sky = hr >= 19 || hr < 5 ? '#090d16' : '#64748b';
+        amb *= 0.8;
+        this.rainSystem.visible = true;
+      } else {
+        this.rainSystem.visible = false;
+      }
+
+      this.scene.background.set(sky);
+      this.scene.fog.color.set(sky);
+      this.ambLight.intensity = amb;
+      this.dirLight.intensity = dir;
+      this.streetLampLights.forEach(l => { l.intensity = lampOn; });
+    },
+
+    render(dt, state) {
+      this.animClock += dt;
+
+      // Animate player cooking/idle
+      if (state && this.playerSprite) {
+        const pFrame = state.isOpen ? (Math.floor(this.animClock * 4) % 2 === 0 ? 3 : 0) : 0;
+        const pCanvas = PixelArt.generateCharacterSprite({
+          ...state.playerLook,
+          frame: pFrame
+        });
+        this.updateSpriteTexture(this.playerSprite, pCanvas);
+      }
+
+      // Animate rain particles
+      if (this.rainSystem && this.rainSystem.visible) {
+        const pos = this.rainSystem.geometry.attributes.position.array;
+        for (let i = 1; i < pos.length; i += 3) {
+          pos[i] -= dt * 18;
+          if (pos[i] < 0) pos[i] = 18;
+        }
+        this.rainSystem.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // Update Customer 2.5D movement & queue positions
+      let queueIndex = 0;
+      for (let i = this.customerSprites.length - 1; i >= 0; i--) {
+        const c = this.customerSprites[i];
+        c.animT += dt * 6;
+        const walkFrame = Math.floor(c.animT) % 2 === 0 ? 1 : 2;
+
+        if (c.state === 'walking_in') {
+          const targetZ = 1.6 + queueIndex * 1.15;
+          queueIndex++;
+          const dz = targetZ - c.sprite.position.z;
+          if (Math.abs(dz) < 0.15) {
+            c.state = 'queuing';
+            this.updateSpriteTexture(c.sprite, PixelArt.generateCharacterSprite({ ...c.type, frame: 0 }));
+          } else {
+            c.sprite.position.z += Math.sign(dz) * dt * 3.4;
+            this.updateSpriteTexture(c.sprite, PixelArt.generateCharacterSprite({ ...c.type, frame: walkFrame }));
+          }
+        } else if (c.state === 'queuing') {
+          const targetZ = 1.6 + queueIndex * 1.15;
+          queueIndex++;
+          c.sprite.position.z += (targetZ - c.sprite.position.z) * Math.min(1, dt * 5);
+        } else if (c.state === 'leaving') {
+          const dz = c.leaveZ - c.sprite.position.z;
+          c.sprite.position.z += Math.sign(dz) * dt * 3.8;
+          this.updateSpriteTexture(c.sprite, PixelArt.generateCharacterSprite({ ...c.type, frame: walkFrame }));
+          if (Math.abs(c.sprite.position.z) > 15.5) {
+            this.scene.remove(c.sprite);
+            this.customerSprites.splice(i, 1);
+          }
+        }
+      }
+
+      this.renderer.render(this.scene, this.camera);
+    }
+  };
+
+  // ============================================================================
+  // 6. CENTRALIZED IDLE BUSINESS SIMULATION ENGINE
+  // ============================================================================
+  const Game = {
+    state: null,
+    simSpeed: 1,
+    activeSlot: 1,
+    isRunning: false,
+    accumSec: 0,
+    lastFrameTime: 0,
+    cookProgress: 0,
+    spawnTimer: 0,
+    eventTimer: 45,
+
+    createDefaultState(bizName = 'Cilok Berkah', look = {}) {
+      const inv = {};
+      GAME_DATA.ingredients.forEach(ing => {
+        inv[ing.id] = ing.id === 'tapioka' ? 8 : (ing.id === 'terigu' ? 6 : (ing.id === 'gas' ? 3 : 4));
+      });
+
+      const prices = {};
+      const unlockedRecipes = ['cilok_ori', 'cilok_kacang', 'es_teh'];
+      GAME_DATA.recipes.forEach(r => { prices[r.id] = r.basePrice; });
+
+      return {
+        version: 1,
+        lastSaved: Date.now(),
+        bizName,
+        cash: 150000,
+        bank: 50000,
+        day: 1,
+        timeMinutes: 8 * 60, // 08:00
+        weather: 'sunny',
+        season: 'Biasa',
+        isOpen: true,
+        level: 1,
+        xp: 0,
+        rep: 50,
+        hygiene: 85,
+        locationId: 'gang',
+        unlockedLocations: ['gang'],
+        propertyTier: 0,
+        branches: {}, // locId -> branch level
+        cartColor: '#d97706',
+        playerLook: {
+          skin: look.skin || '#f1c27d',
+          hair: look.hair || '#1c1917',
+          hairStyle: look.hairStyle || 'short',
+          shirt: look.shirt || '#dc2626',
+          pants: look.pants || '#1e3a8a',
+          hat: look.hat || 'peci',
+          apron: look.apron || 'white'
+        },
+        inventory: inv,
+        autoRestock: { enabled: false, threshold: 3, amount: 5 },
+        supplierId: 'pasar',
+        unlockedRecipes,
+        prices,
+        upgrades: {},
+        employees: {},
+        loans: [],
+        ledger: [
+          { day: 1, label: 'Modal Awal Usaha Cilok', amount: 200000 }
+        ],
+        dailyStats: { rev: 0, exp: 0, sold: 0 },
+        stats: {
+          totalRev: 0,
+          totalExp: 0,
+          portionsSold: 0,
+          customersServed: 0,
+          employeesHired: 0,
+          recipesUnlocked: 3,
+          propertyTier: 0
+        },
+        claimedQuests: [],
+        eventLog: [],
+        viralTimer: 0,
+        priceSurge: 1.0,
+        lastPps: 0,
+        isBankrupt: false
+      };
+    },
+
+    startNewGame(bizName, look) {
+      this.state = this.createDefaultState(bizName, look);
+      this.isRunning = true;
+      this.saveToSlot(this.activeSlot);
+      document.getElementById('main-menu-screen').classList.add('hidden');
+      document.getElementById('ui-layer').classList.remove('hidden');
+      World3D.buildEnvironment(this.state.locationId);
+      World3D.refreshPlayerAndCartVisuals(this.state);
+      World3D.syncEmployees(this.state);
+      World3D.updateLightingAndWeather(this.state);
+      UI.updateHUD();
+      UI.toast(`Selamat berjualan di ${this.state.bizName}!`);
+      AudioEngine.sfx('upgrade');
+    },
+
+    loadState(loadedState, slot) {
+      this.activeSlot = slot;
+      const now = Date.now();
+      const elapsedSec = Math.max(0, Math.floor((now - (loadedState.lastSaved || now)) / 1000));
+      this.state = loadedState;
+      this.isRunning = true;
+
+      document.getElementById('main-menu-screen').classList.add('hidden');
+      document.getElementById('ui-layer').classList.remove('hidden');
+
+      World3D.buildEnvironment(this.state.locationId);
+      World3D.refreshPlayerAndCartVisuals(this.state);
+      World3D.syncEmployees(this.state);
+      World3D.updateLightingAndWeather(this.state);
+
+      // Calculate authentic Offline Earnings if away >= 60 seconds
+      if (elapsedSec >= 60 && this.state.isOpen && !this.state.isBankrupt) {
+        const report = this.simulateOffline(elapsedSec);
+        UI.showOfflineEarnings(report);
+      }
+
+      UI.updateHUD();
+    },
+
+    simulateOffline(rawSec) {
+      const s = this.state;
+      const maxHours = 2 + (s.upgrades.offline_cap || 0) * 2;
+      const cappedSec = Math.min(rawSec, maxHours * 3600);
+      const effMult = 0.65 + (s.upgrades.offline_cap || 0) * 0.03;
+
+      const avgPps = Math.max(400, this.estimateProfitPerSecond());
+      const grossRev = Math.round(avgPps * cappedSec * effMult);
+      const expenses = Math.round(grossRev * 0.32);
+      const netProfit = Math.max(0, grossRev - expenses);
+      const portions = Math.max(1, Math.floor(grossRev / 7000));
+
+      s.cash += netProfit;
+      s.stats.totalRev += grossRev;
+      s.stats.totalExp += expenses;
+      s.stats.portionsSold += portions;
+      s.stats.customersServed += Math.floor(portions * 0.8);
+      this.addLedger(`Pendapatan Offline (${Utils.formatDuration(cappedSec)})`, netProfit);
+
+      return {
+        rawSec,
+        cappedSec,
+        maxHours,
+        portions,
+        grossRev,
+        expenses,
+        netProfit
+      };
+    },
+
+    getMaxQueue() {
+      const s = this.state;
+      const prop = GAME_DATA.properties[s.propertyTier] || GAME_DATA.properties[0];
+      const etalase = s.upgrades.etalase || 0;
+      const waiters = s.employees.waiter || 0;
+      return prop.maxQueue + etalase + waiters * 2;
+    },
+
+    getStorageCap() {
+      return 60 + (this.state.upgrades.kulkas || 0) * 25;
+    },
+
+    getCookSpeedMult() {
+      const s = this.state;
+      const prop = GAME_DATA.properties[s.propertyTier] || GAME_DATA.properties[0];
+      const dandang = 1 + (s.upgrades.dandang || 0) * 0.12;
+      const kompor = 1 + (s.upgrades.kompor || 0) * 0.06;
+      const cooks = 1 + (s.employees.cook || 0) * 0.25;
+      const mgr = 1 + (s.employees.manager || 0) * 0.20;
+      return prop.speedBonus * dandang * kompor * cooks * mgr;
+    },
+
+    getServeSpeedMult() {
+      const s = this.state;
+      const pos = 1 + (s.upgrades.manajemen || 0) * 0.15;
+      const cashiers = 1 + (s.employees.cashier || 0) * 0.25;
+      const mgr = 1 + (s.employees.manager || 0) * 0.20;
+      return pos * cashiers * mgr;
+    },
+
+    getRevenueMult() {
+      const s = this.state;
+      const resep = 1 + (s.upgrades.resep_rahasia || 0) * 0.08;
+      const repBonus = 0.8 + (s.rep / 100) * 0.5;
+      const sop = 1 + (s.upgrades.franchise_sys || 0) * 0.12;
+      const viral = s.viralTimer > 0 ? 1.5 : 1.0;
+      return resep * repBonus * sop * viral;
+    },
+
+    estimateProfitPerSecond() {
+      const s = this.state;
+      if (!s || !s.isOpen || s.isBankrupt) return 0;
+      const loc = GAME_DATA.locations.find(l => l.id === s.locationId) || GAME_DATA.locations[0];
+      const baseRate = 0.28 * loc.demandMult * this.getCookSpeedMult();
+      const avgTicket = 8500 * loc.budgetMult * this.getRevenueMult();
+      const branchPassive = Object.entries(s.branches).reduce((acc, [id, lvl]) => {
+        const bl = GAME_DATA.locations.find(l => l.id === id);
+        return acc + (bl ? bl.dailyRent * 0.04 * lvl : 0);
+      }, 0);
+      return Math.round(baseRate * avgTicket * 0.65 + branchPassive);
+    },
+
+    toggleOpen() {
+      this.state.isOpen = !this.state.isOpen;
+      World3D.refreshPlayerAndCartVisuals(this.state);
+      UI.updateHUD();
+      AudioEngine.sfx('click');
+    },
+
+    cycleSpeed() {
+      this.simSpeed = this.simSpeed === 1 ? 2 : (this.simSpeed === 2 ? 4 : 1);
+      document.getElementById('btn-speed').textContent = this.simSpeed + 'x';
+      AudioEngine.sfx('click');
+    },
+
+    addLedger(label, amount) {
+      this.state.ledger.unshift({ day: this.state.day, label, amount: Math.round(amount) });
+      if (this.state.ledger.length > 60) this.state.ledger.pop();
+    },
+
+    canCookRecipe(recipe) {
+      const s = this.state;
+      const eff = Math.max(0.55, 1 - (s.upgrades.mesin_adonan || 0) * 0.025);
+      for (const [ingId, qty] of Object.entries(recipe.req)) {
+        if ((s.inventory[ingId] || 0) < qty * eff) return false;
+      }
+      return true;
+    },
+
+    consumeIngredients(recipe) {
+      const s = this.state;
+      const eff = Math.max(0.55, 1 - (s.upgrades.mesin_adonan || 0) * 0.025);
+      for (const [ingId, qty] of Object.entries(recipe.req)) {
+        const gasSave = ingId === 'gas' ? Math.max(0.5, 1 - (s.upgrades.kompor || 0) * 0.04) : 1;
+        s.inventory[ingId] = Math.max(0, (s.inventory[ingId] || 0) - qty * eff * gasSave);
+      }
+    },
+
+    // 1-Second Simulation Step
+    tickOneSecond() {
+      const s = this.state;
+      if (!s || !this.isRunning || s.isBankrupt) return;
+
+      // Advance Time (1 real sec = 3 in-game minutes -> 1 day = 8 real mins)
+      s.timeMinutes += 3;
+      if (s.timeMinutes >= 24 * 60) {
+        s.timeMinutes -= 24 * 60;
+        this.onNewDay();
+      }
+
+      if (s.viralTimer > 0) s.viralTimer--;
+
+      // Auto-Restock Check
+      if (s.autoRestock.enabled) {
+        this.runAutoRestock();
+      }
+
+      // Passive Branch & Delivery Income
+      let passiveTick = 0;
+      Object.entries(s.branches).forEach(([locId, lvl]) => {
+        const bl = GAME_DATA.locations.find(l => l.id === locId);
+        if (bl && lvl > 0) {
+          passiveTick += (bl.dailyRent * 0.045 * lvl) * (1 + (s.upgrades.franchise_sys || 0) * 0.12);
+        }
+      });
+      if ((s.employees.delivery || 0) > 0 && s.isOpen) {
+        passiveTick += s.employees.delivery * 350 * this.getRevenueMult();
+      }
+      if (passiveTick > 0) {
+        s.cash += passiveTick;
+        s.dailyStats.rev += passiveTick;
+        s.stats.totalRev += passiveTick;
+      }
+
+      // Customer Spawning & Serving Loop
+      const loc = GAME_DATA.locations.find(l => l.id === s.locationId) || GAME_DATA.locations[0];
+      const maxQ = this.getMaxQueue();
+      const activeCustomers = World3D.customerSprites.filter(c => c.state !== 'leaving');
+
+      if (s.isOpen) {
+        const spandukBonus = 1 + (s.upgrades.spanduk || 0) * 0.10 + (s.upgrades.sosmed || 0) * 0.14;
+        const weatherMult = s.weather === 'heavy_rain' ? 0.65 : (s.weather === 'rain' ? 0.85 : 1.1);
+        const viralMult = s.viralTimer > 0 ? 1.8 : 1.0;
+        const spawnProb = 0.34 * loc.demandMult * spandukBonus * weatherMult * viralMult * (0.6 + s.rep / 120);
+
+        this.spawnTimer += spawnProb;
+        if (this.spawnTimer >= 1 && activeCustomers.length < maxQ) {
+          this.spawnTimer = 0;
+          const cType = Utils.pick(GAME_DATA.customerTypes);
+          World3D.spawnVisualCustomer(cType);
+        }
+
+        // Serve Customer at front of queue
+        const queuingCust = World3D.customerSprites.find(c => c.state === 'queuing');
+        if (queuingCust) {
+          this.cookProgress += this.getCookSpeedMult() * this.getServeSpeedMult() * 0.65;
+          if (this.cookProgress >= 1.0) {
+            this.cookProgress = 0;
+            this.processCustomerOrder(queuingCust, loc);
+          }
+        }
+      }
+
+      // Random Event Trigger
+      this.eventTimer--;
+      if (this.eventTimer <= 0 && !UI.activeModal) {
+        this.eventTimer = Utils.randInt(55, 95);
+        this.triggerRandomEvent();
+      }
+
+      // Update PPS metric
+      s.lastPps = this.estimateProfitPerSecond();
+
+      // Check Bankruptcy Condition
+      if (s.cash + s.bank < -50000) {
+        this.triggerBankruptcy();
+      }
+
+      World3D.updateLightingAndWeather(s);
+    },
+
+    processCustomerOrder(custEnt, loc) {
+      const s = this.state;
+      // Pick affordable unlocked recipe
+      const candidates = s.unlockedRecipes
+        .map(id => GAME_DATA.recipes.find(r => r.id === id))
+        .filter(r => r && this.canCookRecipe(r));
+
+      if (candidates.length === 0) {
+        // Out of stock!
+        custEnt.state = 'leaving';
+        s.rep = Math.max(0, s.rep - 1);
+        World3D.spawnFloatingPopup('STOK HABIS!', '#f87171', custEnt.sprite.position);
+        return;
+      }
+
+      const recipe = Utils.pick(candidates);
+      const setPrice = s.prices[recipe.id] || recipe.basePrice;
+      const priceRatio = setPrice / recipe.basePrice;
+
+      // Price elasticity check
+      if (priceRatio > 1.65 && Math.random() < (priceRatio - 1.5)) {
+        custEnt.state = 'leaving';
+        World3D.spawnFloatingPopup('KEMAHALAN!', '#fbbf24', custEnt.sprite.position);
+        return;
+      }
+
+      this.consumeIngredients(recipe);
+
+      const finalAmount = Math.round(setPrice * this.getRevenueMult() * (loc.budgetMult >= 1.2 ? 1.1 : 1.0));
+      s.cash += finalAmount;
+      s.dailyStats.rev += finalAmount;
+      s.dailyStats.sold += 1;
+      s.stats.totalRev += finalAmount;
+      s.stats.portionsSold += 1;
+      s.stats.customersServed += 1;
+
+      // XP & Level Up
+      s.xp += 12;
+      const nextXp = s.level * 120;
+      if (s.xp >= nextXp) {
+        s.xp -= nextXp;
+        s.level += 1;
+        s.rep = Math.min(100, s.rep + 3);
+        UI.toast(`NAIK LEVEL! Sekarang Juragan Level ${s.level}!`);
+        AudioEngine.sfx('upgrade');
+      }
+
+      // Reputation gain
+      if (Math.random() < 0.25) {
+        const repGain = 0.5 + (s.upgrades.kemasan_brand || 0) * 0.1;
+        s.rep = Math.min(100, s.rep + repGain);
+      }
+
+      custEnt.state = 'leaving';
+      World3D.spawnFloatingPopup(`+${Utils.rp(finalAmount)}`, '#4ade80', custEnt.sprite.position);
+      AudioEngine.sfx('coin');
+    },
+
+    onNewDay() {
+      const s = this.state;
+      s.day += 1;
+      s.priceSurge = 1.0;
+
+      // Weather & Season roll
+      const weathers = ['sunny', 'sunny', 'cloudy', 'rain', 'heavy_rain'];
+      s.weather = Utils.pick(weathers);
+      if (s.day % 15 === 0) s.season = 'Festival Kampung';
+      else if (s.day % 10 === 0) s.season = 'Pasar Malam';
+      else s.season = 'Biasa';
+
+      // Daily Operating Expenses: Rent + Property OpCost + Salaries + Loan Installments
+      const loc = GAME_DATA.locations.find(l => l.id === s.locationId) || GAME_DATA.locations[0];
+      const prop = GAME_DATA.properties[s.propertyTier] || GAME_DATA.properties[0];
+
+      let salaries = 0;
+      Object.entries(s.employees).forEach(([roleId, count]) => {
+        const role = GAME_DATA.employeeRoles.find(r => r.id === roleId);
+        if (role) salaries += role.baseSalary * count;
+      });
+
+      let loanPay = 0;
+      for (let i = s.loans.length - 1; i >= 0; i--) {
+        const ln = s.loans[i];
+        loanPay += ln.dailyPay;
+        ln.remaining -= ln.dailyPay;
+        if (ln.remaining <= 0) {
+          s.loans.splice(i, 1);
+          UI.toast(`Pinjaman ${ln.name} LUNAS!`);
+        }
+      }
+
+      const totalDailyExp = loc.dailyRent + prop.dailyOpCost + salaries + loanPay;
+      s.cash -= totalDailyExp;
+      s.dailyStats.exp = totalDailyExp;
+      s.stats.totalExp += totalDailyExp;
+      this.addLedger(`Biaya Operasional Hari ${s.day} (Sewa, Gaji, Cicilan)`, -totalDailyExp);
+
+      // Bank Daily Interest (0.5%)
+      if (s.bank > 0) {
+        const interest = Math.round(s.bank * 0.005);
+        s.bank += interest;
+        this.addLedger(`Bunga Tabungan Bank (0.5%)`, interest);
+      }
+
+      // Hygiene decay if no cleaner
+      const cleaners = s.employees.cleaner || 0;
+      s.hygiene = Utils.clamp(s.hygiene - 6 + cleaners * 12, 10, 100);
+
+      // Competitor dynamic shifts
+      GAME_DATA.rivals.forEach(r => {
+        r.promo = Math.random() < 0.3;
+        r.priceFactor = +(0.9 + Math.random() * 0.25).toFixed(2);
+      });
+
+      // Reset daily counters & Autosave
+      UI.toast(`Hari ${s.day} dimulai! Biaya harian: ${Utils.rp(totalDailyExp)}`);
+      s.dailyStats = { rev: 0, exp: 0, sold: 0 };
+      this.saveToSlot(this.activeSlot);
+    },
+
+    runAutoRestock() {
+      const s = this.state;
+      const sup = GAME_DATA.suppliers.find(x => x.id === s.supplierId) || GAME_DATA.suppliers[0];
+      const cap = this.getStorageCap();
+      let totalItems = Object.values(s.inventory).reduce((a, b) => a + b, 0);
+
+      GAME_DATA.ingredients.forEach(ing => {
+        const cur = s.inventory[ing.id] || 0;
+        if (cur < s.autoRestock.threshold && totalItems + s.autoRestock.amount <= cap) {
+          const cost = Math.round(ing.basePrice * sup.priceMult * s.priceSurge * s.autoRestock.amount);
+          if (s.cash >= cost) {
+            s.cash -= cost;
+            s.inventory[ing.id] = cur + s.autoRestock.amount;
+            totalItems += s.autoRestock.amount;
+            s.stats.totalExp += cost;
+          }
+        }
+      });
+    },
+
+    triggerRandomEvent() {
+      const ev = Utils.pick(GAME_DATA.events);
+      if (!ev) return;
+      UI.showEventModal(ev);
+    },
+
+    triggerBankruptcy() {
+      this.state.isBankrupt = true;
+      this.state.isOpen = false;
+      AudioEngine.sfx('alert');
+      UI.showBankruptcyScreen();
+    },
+
+    recoverFromBankruptcy() {
+      const s = this.state;
+      s.isBankrupt = false;
+      s.propertyTier = 0;
+      s.locationId = 'gang';
+      s.branches = {};
+      s.employees = {};
+      s.loans = [];
+      s.cash = 100000;
+      s.bank = 0;
+      s.rep = Math.max(20, Math.floor(s.rep * 0.5));
+      this.addLedger('Restrukturisasi Pailit & Modal Bangkit', 100000);
+      World3D.buildEnvironment('gang');
+      World3D.refreshPlayerAndCartVisuals(s);
+      World3D.syncEmployees(s);
+      UI.closeModal();
+      UI.updateHUD();
+      UI.toast('Bangkit kembali dari gerobak kayu bekas! Semangat Juragan!');
+    },
+
+    // Save / Load Persistence (localStorage with 3 slots)
+    saveToSlot(slot = 1) {
+      if (!this.state) return;
+      this.state.lastSaved = Date.now();
+      localStorage.setItem(`tcs_save_slot_${slot}`, JSON.stringify(this.state));
+    },
+
+    getSlotData(slot) {
+      try {
+        const raw = localStorage.getItem(`tcs_save_slot_${slot}`);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+  };
+
+  // ============================================================================
+  // 7. COMPLETE 22-SCREEN PIXEL-ART UI CONTROLLER
+  // ============================================================================
+  const UI = {
+    activeModal: null,
+
+    init() {
+      PixelArt.injectIcons();
+      PixelArt.renderMenuLogo();
+      const hasAnySave = [1, 2, 3].some(s => Game.getSlotData(s) !== null);
+      const contBtn = document.getElementById('btn-continue-game');
+      if (contBtn && !hasAnySave) {
+        contBtn.disabled = true;
+        contBtn.textContent = 'BELUM ADA SAVE';
+      }
+    },
+
+    toast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'px-toast';
+      el.innerHTML = `<span class="text-gold font-pixel" style="font-size:8px;">[INFO]</span> ${msg}`;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    },
+
+    updateHUD() {
+      const s = Game.state;
+      if (!s) return;
+
+      document.getElementById('hud-cash').textContent = Utils.rp(s.cash);
+      document.getElementById('hud-bank').textContent = Utils.rp(s.bank);
+      document.getElementById('hud-pps').textContent = `+${Utils.rp(s.lastPps)}/dtk`;
+      document.getElementById('hud-biz-name').textContent = s.bizName.toUpperCase();
+      document.getElementById('hud-level').textContent = `Lv.${s.level} | Rep ${Math.round(s.rep)}%`;
+
+      const loc = GAME_DATA.locations.find(l => l.id === s.locationId) || GAME_DATA.locations[0];
+      document.getElementById('hud-location').textContent = loc.name;
+
+      const hr = Math.floor(s.timeMinutes / 60);
+      const min = s.timeMinutes % 60;
+      const period = hr < 11 ? 'PAGI' : (hr < 15 ? 'SIANG' : (hr < 19 ? 'SORE' : 'MALAM'));
+      const wMap = { sunny: 'CERAH', cloudy: 'BERAWAN', rain: 'HUJAN', heavy_rain: 'HUJAN DERAS' };
+      document.getElementById('hud-weather').textContent = `${wMap[s.weather] || 'CERAH'} | ${period}`;
+      document.getElementById('hud-time').textContent = `Hari ${s.day} • ${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+
+      const openBtn = document.getElementById('btn-toggle-shop');
+      if (s.isOpen) {
+        openBtn.textContent = 'LAPAK BUKA';
+        openBtn.className = 'px-btn px-btn-green px-btn-sm';
+      } else {
+        openBtn.textContent = 'TUTUP';
+        openBtn.className = 'px-btn px-btn-red px-btn-sm';
+      }
+
+      const activeQ = World3D.customerSprites.filter(c => c.state !== 'leaving').length;
+      document.getElementById('hud-queue').textContent = `${activeQ}/${Game.getMaxQueue()}`;
+      document.getElementById('hud-daily-rev').textContent = Utils.rp(s.dailyStats.rev);
+      document.getElementById('hud-season').textContent = s.season;
+
+      // Low Stock or Bankruptcy Alert Banner
+      const alertBar = document.getElementById('hud-alert-bar');
+      const lowIng = GAME_DATA.ingredients.find(i => (s.inventory[i.id] || 0) < 1.2);
+      if (s.cash < 0) {
+        alertBar.classList.remove('hidden');
+        document.getElementById('hud-alert-text').textContent = 'PERINGATAN: Kas minus! Segera tarik tabungan bank atau kurangi biaya!';
+        document.getElementById('hud-alert-action').onclick = () => UI.openModal('bank');
+      } else if (lowIng) {
+        alertBar.classList.remove('hidden');
+        document.getElementById('hud-alert-text').textContent = `Stok ${lowIng.name} hampir habis!`;
+        document.getElementById('hud-alert-action').onclick = () => UI.openModal('inventory');
+      } else {
+        alertBar.classList.add('hidden');
+      }
+    },
+
+    openModal(type) {
+      AudioEngine.sfx('click');
+      this.activeModal = type;
+      const container = document.getElementById('modal-container');
+      const titleEl = document.getElementById('modal-title');
+      const bodyEl = document.getElementById('modal-body');
+      const closeBtn = document.getElementById('modal-close-btn');
+      closeBtn.classList.remove('hidden');
+      container.classList.remove('hidden');
+
+      const s = Game.state;
+
+      if (type === 'overview') {
+        titleEl.textContent = 'RINGKASAN BISNIS & REPUTASI';
+        const prop = GAME_DATA.properties[s.propertyTier];
+        const loc = GAME_DATA.locations.find(l => l.id === s.locationId);
+        bodyEl.innerHTML = `
+          <div class="grid-2">
+            <div class="px-card">
+              <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:8px;">PROFIL USAHA</div>
+              <p>Nama Brand: <strong>${s.bizName}</strong></p>
+              <p>Level Juragan: <strong>Lv.${s.level}</strong> (${s.xp}/${s.level * 120} XP)</p>
+              <p>Jenis Tempat: <strong>${prop.name}</strong></p>
+              <p>Lokasi Aktif: <strong>${loc.name}</strong></p>
+              <p>Est. Profit/Detik: <strong class="text-green">${Utils.rp(s.lastPps)}/dtk</strong></p>
+            </div>
+            <div class="px-card">
+              <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:8px;">REPUTASI & HIGIENITAS</div>
+              <div style="margin-bottom:8px;">Reputasi Pelanggan: <strong>${Math.round(s.rep)}%</strong>
+                <div class="px-bar"><div class="px-bar-fill" style="width:${s.rep}%; background:#fbbf24;"></div></div>
+              </div>
+              <div style="margin-bottom:8px;">Kebersihan & Higienitas: <strong>${Math.round(s.hygiene)}%</strong>
+                <div class="px-bar"><div class="px-bar-fill" style="width:${s.hygiene}%; background:#4ade80;"></div></div>
+              </div>
+              <button class="px-btn px-btn-blue px-btn-sm" onclick="UI.cleanCartAction()">BERSIHKAN GEROBAK (Rp 5.000)</button>
+            </div>
+          </div>
+          <div class="px-card" style="margin-top:10px;">
+            <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:8px;">STATISTIK SEUMUR HIDUP</div>
+            <div class="grid-3">
+              <div>Total Omzet: <strong class="text-green">${Utils.rp(s.stats.totalRev)}</strong></div>
+              <div>Total Pengeluaran: <strong class="text-red">${Utils.rp(s.stats.totalExp)}</strong></div>
+              <div>Porsi Terjual: <strong>${s.stats.portionsSold} porsi</strong></div>
+              <div>Pelanggan Dilayani: <strong>${s.stats.customersServed} orang</strong></div>
+              <div>Menu Terbuka: <strong>${s.unlockedRecipes.length}/${GAME_DATA.recipes.length}</strong></div>
+              <div>Cabang Aktif: <strong>${Object.keys(s.branches).length} lokasi</strong></div>
+            </div>
+          </div>
+        `;
+      } else if (type === 'recipes') {
+        titleEl.textContent = 'BUKU RESEP & ATUR HARGA JUAL';
+        bodyEl.innerHTML = `
+          <p class="text-muted" style="margin-top:0;">Atur harga jual tiap menu. Harga terlalu mahal (>165% harga dasar) membuat pembeli enggan membeli!</p>
+          <div class="grid-2">
+            ${GAME_DATA.recipes.map(r => {
+              const unlocked = s.unlockedRecipes.includes(r.id);
+              const unlockCost = r.unlockLvl * 45000;
+              const curPrice = s.prices[r.id] || r.basePrice;
+              const ingList = Object.entries(r.req).map(([k, v]) => `${k} (${v})`).join(', ');
+              if (!unlocked) {
+                return `
+                  <div class="px-card" style="opacity:0.8;">
+                    <div class="font-pixel" style="font-size:10px; color:#a8a29e;">[TERKUNCI] ${r.name}</div>
+                    <p style="font-size:15px; margin:6px 0;">Syarat: Level ${r.unlockLvl} • Bahan: ${ingList}</p>
+                    <button class="px-btn px-btn-gold px-btn-sm" ${s.level < r.unlockLvl || s.cash < unlockCost ? 'disabled' : ''} onclick="UI.unlockRecipe('${r.id}', ${unlockCost})">
+                      BUKA RESEP (${Utils.rp(unlockCost)})
+                    </button>
+                  </div>
+                `;
+              }
+              return `
+                <div class="px-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="font-pixel text-gold" style="font-size:10px;">${r.name}</span>
+                    <span class="text-green font-mono" style="font-size:13px;">${Utils.rp(curPrice)}</span>
+                  </div>
+                  <div style="font-size:14px; color:#a8a29e; margin:4px 0;">Bahan: ${ingList}</div>
+                  <div style="display:flex; align-items:center; gap:8px; margin-top:6px;">
+                    <input type="range" min="${Math.round(r.basePrice * 0.7)}" max="${Math.round(r.basePrice * 2.0)}" step="500" value="${curPrice}"
+                      style="flex:1" onchange="UI.setRecipePrice('${r.id}', this.value)" />
+                    <button class="px-btn px-btn-sm" onclick="UI.setRecipePrice('${r.id}', ${r.basePrice})">Reset</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (type === 'inventory') {
+        titleEl.textContent = 'GUDANG BAHAN BAKU & SUPPLIER';
+        const cap = Game.getStorageCap();
+        const used = Object.values(s.inventory).reduce((a, b) => a + b, 0);
+        const curSup = GAME_DATA.suppliers.find(x => x.id === s.supplierId) || GAME_DATA.suppliers[0];
+
+        bodyEl.innerHTML = `
+          <div class="px-card" style="margin-bottom:10px; display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center;">
+            <div>
+              <strong>Kapasitas Gudang: ${used.toFixed(1)} / ${cap} unit</strong>
+              <div style="font-size:15px; color:#a8a29e;">Supplier Aktif: <strong class="text-gold">${curSup.name}</strong> (Harga x${curSup.priceMult})</div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <select class="px-select" style="width:auto;" onchange="Game.state.supplierId=this.value; UI.openModal('inventory');">
+                ${GAME_DATA.suppliers.map(sup => `<option value="${sup.id}" ${sup.id === s.supplierId ? 'selected' : ''}>${sup.name} (x${sup.priceMult})</option>`).join('')}
+              </select>
+              <button class="px-btn ${s.autoRestock.enabled ? 'px-btn-green' : ''} px-btn-sm" onclick="Game.state.autoRestock.enabled=!Game.state.autoRestock.enabled; UI.openModal('inventory');">
+                AUTO-RESTOCK: ${s.autoRestock.enabled ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          </div>
+          <div class="grid-3">
+            ${GAME_DATA.ingredients.map(ing => {
+              const qty = s.inventory[ing.id] || 0;
+              const unitCost = Math.round(ing.basePrice * curSup.priceMult * s.priceSurge);
+              return `
+                <div class="px-card">
+                  <div style="display:flex; justify-content:space-between;">
+                    <strong>${ing.name}</strong>
+                    <span class="${qty < 2 ? 'text-red' : 'text-green'} font-mono">${qty.toFixed(1)} ${ing.unit}</span>
+                  </div>
+                  <div style="font-size:14px; color:#a8a29e; margin:4px 0;">Harga: ${Utils.rp(unitCost)}/${ing.unit}</div>
+                  <div style="display:flex; gap:6px; margin-top:6px;">
+                    <button class="px-btn px-btn-gold px-btn-sm" style="flex:1" onclick="UI.buyIngredient('${ing.id}', 1)">+1 (${Utils.rp(unitCost)})</button>
+                    <button class="px-btn px-btn-green px-btn-sm" style="flex:1" onclick="UI.buyIngredient('${ing.id}', 5)">+5 (${Utils.rp(unitCost * 5)})</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (type === 'upgrades') {
+        titleEl.textContent = 'TOKO UPGRADE PERALATAN & BISNIS';
+        bodyEl.innerHTML = `
+          <div class="grid-2">
+            ${GAME_DATA.upgrades.map(u => {
+              const lvl = s.upgrades[u.id] || 0;
+              const maxed = lvl >= u.maxLvl;
+              const cost = Math.round(u.baseCost * Math.pow(u.mult, lvl));
+              return `
+                <div class="px-card">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span class="font-pixel text-gold" style="font-size:9px;">[${u.cat}] ${u.name}</span>
+                    <span class="font-mono" style="font-size:13px;">Lv.${lvl}/${u.maxLvl}</span>
+                  </div>
+                  <p style="font-size:16px; margin:6px 0;">${u.desc}</p>
+                  <button class="px-btn ${maxed ? '' : 'px-btn-green'} px-btn-sm" ${maxed || s.cash < cost ? 'disabled' : ''} onclick="UI.buyUpgrade('${u.id}', ${cost})">
+                    ${maxed ? 'LEVEL MAKSIMAL' : `UPGRADE (${Utils.rp(cost)})`}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (type === 'employees') {
+        titleEl.textContent = 'MANAJEMEN KARYAWAN & TIM';
+        bodyEl.innerHTML = `
+          <p style="margin-top:0;">Karyawan mengotomatiskan dapur, kasir, dan pengiriman. Gaji dibayar otomatis setiap pergantian hari.</p>
+          <div class="grid-2">
+            ${GAME_DATA.employeeRoles.map(role => {
+              const count = s.employees[role.id] || 0;
+              const hireCost = Math.round(role.hireCost * Math.pow(1.35, count));
+              return `
+                <div class="px-card">
+                  <div style="display:flex; justify-content:space-between;">
+                    <span class="font-pixel text-gold" style="font-size:10px;">${role.name}</span>
+                    <span class="font-mono text-blue">Aktif: ${count} org</span>
+                  </div>
+                  <p style="font-size:16px; margin:6px 0;">${role.desc}</p>
+                  <div style="font-size:14px; color:#fca5a5; margin-bottom:8px;">Gaji Harian: ${Utils.rp(role.baseSalary)}/org</div>
+                  <div style="display:flex; gap:8px;">
+                    <button class="px-btn px-btn-green px-btn-sm" ${s.cash < hireCost ? 'disabled' : ''} onclick="UI.hireEmployee('${role.id}', ${hireCost})">
+                      REKRUT (${Utils.rp(hireCost)})
+                    </button>
+                    ${count > 0 ? `<button class="px-btn px-btn-red px-btn-sm" onclick="UI.fireEmployee('${role.id}')">BERHENTIKAN</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (type === 'map') {
+        titleEl.textContent = 'EKSPANSI LOKASI & PROPERTI TEMPAT USAHA';
+        bodyEl.innerHTML = `
+          <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:8px;">1. TINGKAT PROPERTI & TEMPAT USAHA</div>
+          <div class="grid-3" style="margin-bottom:16px;">
+            ${GAME_DATA.properties.map(p => {
+              const owned = s.propertyTier >= p.tier;
+              const isNext = s.propertyTier + 1 === p.tier;
+              return `
+                <div class="px-card" style="${s.propertyTier === p.tier ? 'border-color:#fbbf24;' : ''}">
+                  <div class="font-pixel" style="font-size:9px; color:${owned ? '#4ade80' : '#fafaf9'};">${p.name}</div>
+                  <p style="font-size:15px; margin:5px 0;">${p.desc}</p>
+                  <div style="font-size:14px; color:#a8a29e;">Antrean Max: ${p.maxQueue} • Speed x${p.speedBonus}</div>
+                  <div style="margin-top:8px;">
+                    ${owned
+                      ? `<span class="text-green font-pixel" style="font-size:8px;">${s.propertyTier === p.tier ? 'DIGUNAKAN' : 'DIMILIKI'}</span>`
+                      : `<button class="px-btn px-btn-gold px-btn-sm" ${!isNext || s.cash < p.buyPrice ? 'disabled' : ''} onclick="UI.buyProperty(${p.tier}, ${p.buyPrice})">BELI (${Utils.rp(p.buyPrice)})</button>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:8px;">2. PETA LOKASI & CABANG FRANCHISE</div>
+          <div class="grid-2">
+            ${GAME_DATA.locations.map(l => {
+              const unlocked = s.unlockedLocations.includes(l.id);
+              const isCurrent = s.locationId === l.id;
+              const branchLvl = s.branches[l.id] || 0;
+              const branchCost = Math.round((l.unlockCost || 100000) * 1.2 * Math.pow(1.6, branchLvl));
+              return `
+                <div class="px-card" style="${isCurrent ? 'border-color:#fbbf24;' : ''}">
+                  <div style="display:flex; justify-content:space-between;">
+                    <span class="font-pixel text-gold" style="font-size:10px;">${l.name}</span>
+                    <span class="font-mono" style="font-size:13px;">Sewa: ${Utils.rp(l.dailyRent)}/hr</span>
+                  </div>
+                  <p style="font-size:15px; margin:5px 0;">${l.desc}</p>
+                  <div style="font-size:14px; color:#93c5fd; margin-bottom:8px;">Ramai x${l.demandMult} • Daya Beli x${l.budgetMult}</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    ${!unlocked
+                      ? `<button class="px-btn px-btn-gold px-btn-sm" ${s.cash < l.unlockCost ? 'disabled' : ''} onclick="UI.unlockLocation('${l.id}', ${l.unlockCost})">BUKA AREA (${Utils.rp(l.unlockCost)})</button>`
+                      : `<button class="px-btn ${isCurrent ? 'px-btn-green' : 'px-btn-blue'} px-btn-sm" ${isCurrent ? 'disabled' : ''} onclick="UI.moveLocation('${l.id}')">${isCurrent ? 'LOKASI AKTIF' : 'PINDAH KE SINI'}</button>
+                         <button class="px-btn px-btn-gold px-btn-sm" ${s.cash < branchCost ? 'disabled' : ''} onclick="UI.upgradeBranch('${l.id}', ${branchCost})">CABANG Lv.${branchLvl} (+${Utils.rp(branchCost)})</button>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (type === 'finance') {
+        titleEl.textContent = 'LAPORAN KEUANGAN & BUKU KAS';
+        const net = s.stats.totalRev - s.stats.totalExp;
+        bodyEl.innerHTML = `
+          <div class="grid-3" style="margin-bottom:12px;">
+            <div class="px-card"><div class="hud-label">TOTAL PENDAPATAN</div><div class="hud-val text-green">${Utils.rp(s.stats.totalRev)}</div></div>
+            <div class="px-card"><div class="hud-label">TOTAL PENGELUARAN</div><div class="hud-val text-red">${Utils.rp(s.stats.totalExp)}</div></div>
+            <div class="px-card"><div class="hud-label">LABA BERSIH AKUMULASI</div><div class="hud-val ${net >= 0 ? 'text-gold' : 'text-red'}">${Utils.rp(net)}</div></div>
+          </div>
+          <div class="px-card">
+            <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:8px;">RIWAYAT TRANSAKSI TERAKHIR</div>
+            <div style="max-height:300px; overflow-y:auto;">
+              ${s.ledger.map(item => `
+                <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #292524;">
+                  <span>[Hari ${item.day}] ${item.label}</span>
+                  <span class="font-mono ${item.amount >= 0 ? 'text-green' : 'text-red'}">${item.amount >= 0 ? '+' : ''}${Utils.rp(item.amount)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (type === 'bank') {
+        titleEl.textContent = 'BANK NUSANTARA & PINJAMAN MODAL';
+        const loanTypes = [
+          { id: 'kur', name: 'KUR Mikro Gerobak', principal: 250000, totalRepay: 280000, dailyPay: 28000, desc: 'Pinjaman ringan bunga rendah 10 hari.' },
+          { id: 'equip', name: 'Kredit Peralatan Dapur', principal: 1000000, totalRepay: 1150000, dailyPay: 115000, desc: 'Untuk upgrade gerobak & buka resep.' },
+          { id: 'exp', name: 'Kredit Ekspansi Juragan', principal: 5000000, totalRepay: 6000000, dailyPay: 500000, desc: 'Modal besar buka kios & cabang baru.' }
+        ];
+        bodyEl.innerHTML = `
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="px-card">
+              <div class="font-pixel text-blue" style="font-size:10px; margin-bottom:6px;">TABUNGAN BISNIS (BUNGA 0.5%/HARI)</div>
+              <p>Kas Tunai: <strong class="text-gold">${Utils.rp(s.cash)}</strong> • Saldo Bank: <strong class="text-blue">${Utils.rp(s.bank)}</strong></p>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button class="px-btn px-btn-blue px-btn-sm" onclick="UI.bankTransfer('deposit', 50000)">SETOR 50RB</button>
+                <button class="px-btn px-btn-blue px-btn-sm" onclick="UI.bankTransfer('deposit', 250000)">SETOR 250RB</button>
+                <button class="px-btn px-btn-gold px-btn-sm" onclick="UI.bankTransfer('withdraw', 50000)">TARIK 50RB</button>
+                <button class="px-btn px-btn-gold px-btn-sm" onclick="UI.bankTransfer('withdraw', 250000)">TARIK 250RB</button>
+              </div>
+            </div>
+            <div class="px-card">
+              <div class="font-pixel text-red" style="font-size:10px; margin-bottom:6px;">PINJAMAN AKTIF (${s.loans.length}/2)</div>
+              ${s.loans.length === 0 ? '<p class="text-muted">Tidak ada pinjaman aktif. Keuangan aman!</p>' : s.loans.map((ln, idx) => `
+                <div style="margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid #44403c;">
+                  <strong>${ln.name}</strong> — Sisa: <span class="text-red">${Utils.rp(ln.remaining)}</span> (${Utils.rp(ln.dailyPay)}/hr)
+                  <button class="px-btn px-btn-green px-btn-sm" style="margin-left:6px;" onclick="UI.payOffLoan(${idx})">LUNASI</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:8px;">AJUKAN PINJAMAN MODAL USAHA</div>
+          <div class="grid-3">
+            ${loanTypes.map(lt => `
+              <div class="px-card">
+                <div class="font-pixel text-gold" style="font-size:9px;">${lt.name}</div>
+                <p style="font-size:15px; margin:6px 0;">${lt.desc}</p>
+                <div style="font-size:14px;">Cair: <strong class="text-green">${Utils.rp(lt.principal)}</strong></div>
+                <div style="font-size:14px; margin-bottom:8px;">Cicilan: <span class="text-red">${Utils.rp(lt.dailyPay)}/hari</span></div>
+                <button class="px-btn px-btn-gold px-btn-sm" ${s.loans.length >= 2 ? 'disabled' : ''} onclick="UI.takeLoan('${lt.name}', ${lt.principal}, ${lt.totalRepay}, ${lt.dailyPay})">
+                  CAIRKAN DANA
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (type === 'quests') {
+        titleEl.textContent = 'MISI JURAGAN & PENCAPAIAN';
+        bodyEl.innerHTML = `
+          <div class="grid-2">
+            ${GAME_DATA.quests.map(q => {
+              const claimed = s.claimedQuests.includes(q.id);
+              const curVal = q.stat === 'recipesUnlocked' ? s.unlockedRecipes.length
+                : (q.stat === 'propertyTier' ? s.propertyTier : (s.stats[q.stat] || 0));
+              const done = curVal >= q.target;
+              const pct = Math.min(100, Math.round((curVal / q.target) * 100));
+              return `
+                <div class="px-card">
+                  <div style="display:flex; justify-content:space-between;">
+                    <span class="font-pixel text-gold" style="font-size:9px;">${q.title}</span>
+                    <span class="font-mono" style="font-size:13px;">${pct}%</span>
+                  </div>
+                  <p style="font-size:15px; margin:5px 0;">${q.desc}</p>
+                  <div class="px-bar" style="margin-bottom:8px;"><div class="px-bar-fill" style="width:${pct}%; background:${done ? '#4ade80' : '#fbbf24'};"></div></div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-size:14px;">Hadiah: <strong class="text-green">${Utils.rp(q.rewardCash)}</strong> + ${q.rewardRep} Rep</span>
+                    ${claimed
+                      ? `<span class="text-muted font-pixel" style="font-size:8px;">SELESAI</span>`
+                      : `<button class="px-btn px-btn-green px-btn-sm" ${!done ? 'disabled' : ''} onclick="UI.claimQuest('${q.id}')">KLAIM</button>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (type === 'custom') {
+        titleEl.textContent = 'KUSTOMISASI KARAKTER & WARNA GEROBAK';
+        const hats = [['none', 'Tanpa Topi'], ['peci', 'Peci Hitam'], ['cap', 'Topi Kuning'], ['chef', 'Topi Koki'], ['ojol', 'Helm Ojol']];
+        const shirts = ['#dc2626', '#16a34a', '#2563eb', '#d97706', '#7c3aed', '#171717'];
+        const cartColors = ['#d97706', '#dc2626', '#0284c7', '#16a34a', '#7c3aed', '#e11d48'];
+        bodyEl.innerHTML = `
+          <div class="grid-2">
+            <div class="px-card" style="text-align:center;">
+              <canvas id="preview-char-canvas" width="48" height="64" style="width:96px; height:128px; border:3px solid #0c0a09; background:#1c1917;"></canvas>
+              <div style="margin-top:8px;">
+                <label class="hud-label">NAMA BRAND USAHA</label>
+                <input class="px-input" value="${s.bizName}" onchange="Game.state.bizName=this.value || 'Cilok Berkah'; UI.updateHUD();" />
+              </div>
+            </div>
+            <div class="px-card">
+              <div class="hud-label">PENUTUP KEPALA</div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                ${hats.map(([id, label]) => `<button class="px-btn ${s.playerLook.hat === id ? 'px-btn-gold' : ''} px-btn-sm" onclick="Game.state.playerLook.hat='${id}'; UI.openModal('custom');">${label}</button>`).join('')}
+              </div>
+              <div class="hud-label">WARNA BAJU</div>
+              <div style="display:flex; gap:6px; margin-bottom:10px;">
+                ${shirts.map(col => `<button class="px-btn px-btn-sm" style="background:${col}; width:32px; height:32px;" onclick="Game.state.playerLook.shirt='${col}'; UI.openModal('custom');"></button>`).join('')}
+              </div>
+              <div class="hud-label">WARNA TENDA GEROBAK</div>
+              <div style="display:flex; gap:6px;">
+                ${cartColors.map(col => `<button class="px-btn px-btn-sm" style="background:${col}; width:32px; height:32px;" onclick="Game.state.cartColor='${col}'; World3D.refreshPlayerAndCartVisuals(Game.state); UI.openModal('custom');"></button>`).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+        setTimeout(() => {
+          const cv = document.getElementById('preview-char-canvas');
+          if (cv) {
+            const ctx = cv.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(PixelArt.generateCharacterSprite({ ...s.playerLook, frame: 3 }), 0, 0, 48, 64);
+          }
+        }, 20);
+      } else if (type === 'rivals') {
+        titleEl.textContent = 'KOMPETITOR & PESAING JAJANAN';
+        bodyEl.innerHTML = `
+          <p style="margin-top:0;">Pantau pergerakan pedagang saingan di sekitarmu. Gunakan kampanye promosi untuk merebut pangsa pasar!</p>
+          <div class="grid-3" style="margin-bottom:12px;">
+            ${GAME_DATA.rivals.map(r => `
+              <div class="px-card">
+                <div class="font-pixel text-red" style="font-size:10px;">${r.name}</div>
+                <p style="font-size:15px; margin:6px 0;">Andalan: <strong>${r.specialty}</strong></p>
+                <div>Reputasi: <strong>${r.rep}%</strong></div>
+                <div>Faktor Harga: <strong>x${r.priceFactor}</strong></div>
+                <div>Status: <strong class="${r.promo ? 'text-gold' : 'text-muted'}">${r.promo ? 'SEDANG PROMO!' : 'Normal'}</strong></div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="px-card">
+            <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:8px;">AKSI STRATEGIS LAWAN KOMPETITOR</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button class="px-btn px-btn-gold px-btn-sm" onclick="UI.runPromoCampaign(35000, 60, 4)">BAGI BROSUR KELILING (Rp 35.000)</button>
+              <button class="px-btn px-btn-green px-btn-sm" onclick="UI.runPromoCampaign(90000, 120, 8)">ENDORSE SELEBGRAM LOKAL (Rp 90.000)</button>
+            </div>
+          </div>
+        `;
+      } else if (type === 'journal') {
+        titleEl.textContent = 'JURNAL KEJADIAN & BERITA LINGKUNGAN';
+        bodyEl.innerHTML = s.eventLog.length === 0
+          ? '<p class="text-muted">Belum ada peristiwa khusus tercatat hari ini. Terus buka lapakmu!</p>'
+          : s.eventLog.map(ev => `
+              <div class="px-card" style="margin-bottom:8px;">
+                <div class="font-pixel text-gold" style="font-size:9px;">[Hari ${ev.day}] ${ev.title}</div>
+                <p style="margin:4px 0 0;">${ev.outcome}</p>
+              </div>
+            `).join('');
+      } else if (type === 'settings') {
+        titleEl.textContent = 'PENGATURAN AUDIO & TAMPILAN';
+        bodyEl.innerHTML = `
+          <div class="px-card" style="margin-bottom:10px;">
+            <label class="hud-label">VOLUME MUSIK GAMELAN CHIPTUNE (${Math.round(AudioEngine.musicVol * 100)}%)</label>
+            <input type="range" min="0" max="1" step="0.05" value="${AudioEngine.musicVol}" style="width:100%;"
+              onchange="AudioEngine.init(); AudioEngine.musicVol=parseFloat(this.value); UI.openModal('settings');" />
+          </div>
+          <div class="px-card">
+            <label class="hud-label">VOLUME EFEK SUARA / SFX (${Math.round(AudioEngine.sfxVol * 100)}%)</label>
+            <input type="range" min="0" max="1" step="0.05" value="${AudioEngine.sfxVol}" style="width:100%;"
+              onchange="AudioEngine.init(); AudioEngine.sfxVol=parseFloat(this.value); AudioEngine.sfx('coin'); UI.openModal('settings');" />
+          </div>
+        `;
+      } else if (type === 'credits') {
+        titleEl.textContent = 'TENTANG TUKANG CILOK SIMULATOR';
+        bodyEl.innerHTML = `
+          <div class="px-card">
+            <div class="font-pixel text-gold" style="font-size:11px; margin-bottom:8px;">TUKANG CILOK SIMULATOR</div>
+            <p>Game simulasi manajemen bisnis kuliner jalanan Nusantara bergaya <strong>2.5D Hybrid Pixel-Art Diorama</strong>.</p>
+            <p>Mulai dari gerobak kayu bekas di Gang Perumahan, kelola stok tepung tapioka & gas LPG, hadapi 50+ kejadian unik sehari-hari, kelola pinjaman bank, rekrut karyawan, dan bangun kerajaan restoran cilok terbesar di Indonesia!</p>
+          </div>
+        `;
+      } else if (type === 'pause') {
+        titleEl.textContent = 'MENU JEDA & SIMPAN DATA';
+        bodyEl.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:10px; max-width:360px; margin:0 auto;">
+            <button class="px-btn px-btn-green" onclick="Game.saveToSlot(Game.activeSlot); UI.toast('Progres berhasil disimpan ke Slot ' + Game.activeSlot); UI.closeModal();">
+              SIMPAN PERMAINAN (SLOT ${Game.activeSlot})
+            </button>
+            <button class="px-btn px-btn-blue" onclick="UI.openSaveSlots('save')">PILIH SLOT SIMPAN / MUAT</button>
+            <button class="px-btn" onclick="UI.openModal('settings')">PENGATURAN AUDIO</button>
+            <button class="px-btn px-btn-red" onclick="Game.saveToSlot(Game.activeSlot); location.reload();">KEMBALI KE MENU UTAMA</button>
+          </div>
+        `;
+      }
+    },
+
+    closeModal() {
+      this.activeModal = null;
+      document.getElementById('modal-container').classList.add('hidden');
+      AudioEngine.sfx('click');
+    },
+
+    openNewGameSetup() {
+      AudioEngine.init();
+      AudioEngine.sfx('click');
+      this.activeModal = 'newgame';
+      document.getElementById('modal-container').classList.remove('hidden');
+      document.getElementById('modal-title').textContent = 'MULAI MERINTIS USAHA CILOK';
+      document.getElementById('modal-body').innerHTML = `
+        <div class="grid-2">
+          <div class="px-card">
+            <label class="hud-label">NAMA GEROBAK / BRAND CILOK</label>
+            <input id="setup-biz-name" class="px-input" value="Cilok Berkah Jaya" maxlength="24" style="margin-bottom:12px;" />
+            <label class="hud-label">PILIH SLOT PENYIMPANAN</label>
+            <select id="setup-slot" class="px-select" style="margin-bottom:12px;">
+              <option value="1">Slot Simpan 1</option>
+              <option value="2">Slot Simpan 2</option>
+              <option value="3">Slot Simpan 3</option>
+            </select>
+            <label class="hud-label">PENUTUP KEPALA AWAL</label>
+            <select id="setup-hat" class="px-select">
+              <option value="peci">Peci Hitam Klasik</option>
+              <option value="cap">Topi Lapak Kuning</option>
+              <option value="none">Tanpa Penutup Kepala</option>
+            </select>
+          </div>
+          <div class="px-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:6px;">MODAL AWAL</div>
+              <p>Kas Tunai: <strong class="text-gold">Rp 150.000</strong></p>
+              <p>Tabungan Bank: <strong class="text-blue">Rp 50.000</strong></p>
+              <p>Aset: <strong>1 Gerobak Kayu Bekas + Bahan Awal</strong></p>
+              <p style="font-size:15px; color:#a8a29e;">Bisnis berjalan otomatis! Jaga stok bahan baku & hindari kebangkrutan.</p>
+            </div>
+            <button class="px-btn px-btn-gold" onclick="UI.confirmStartNewGame()">BUKA LAPAK PERTAMA!</button>
+          </div>
+        </div>
+      `;
+    },
+
+    confirmStartNewGame() {
+      const name = document.getElementById('setup-biz-name').value.trim() || 'Cilok Berkah';
+      const slot = parseInt(document.getElementById('setup-slot').value, 10) || 1;
+      const hat = document.getElementById('setup-hat').value;
+      Game.activeSlot = slot;
+      this.closeModal();
+      Game.startNewGame(name, { hat });
+    },
+
+    openSaveSlots(mode) {
+      AudioEngine.init();
+      AudioEngine.sfx('click');
+      this.activeModal = 'slots';
+      document.getElementById('modal-container').classList.remove('hidden');
+      document.getElementById('modal-title').textContent = mode === 'save' ? 'SIMPAN KE SLOT' : 'MUAT PERMAINAN';
+      document.getElementById('modal-body').innerHTML = `
+        <div class="grid-3">
+          ${[1, 2, 3].map(slot => {
+            const data = Game.getSlotData(slot);
+            return `
+              <div class="px-card">
+                <div class="font-pixel text-gold" style="font-size:10px; margin-bottom:6px;">SLOT ${slot}</div>
+                ${data
+                  ? `<p><strong>${data.bizName}</strong></p>
+                     <p>Hari ${data.day} • Lv.${data.level}</p>
+                     <p class="text-gold">${Utils.rp(data.cash + data.bank)}</p>`
+                  : `<p class="text-muted">Slot Kosong</p>`
+                }
+                <div style="margin-top:10px;">
+                  ${mode === 'save'
+                    ? `<button class="px-btn px-btn-green px-btn-sm" onclick="Game.activeSlot=${slot}; Game.saveToSlot(${slot}); UI.toast('Tersimpan di Slot ${slot}'); UI.closeModal();">SIMPAN SINI</button>`
+                    : `<button class="px-btn px-btn-gold px-btn-sm" ${!data ? 'disabled' : ''} onclick="UI.closeModal(); Game.loadState(Game.getSlotData(${slot}), ${slot});">MUAT SLOT</button>`
+                  }
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    },
+
+    showEventModal(ev) {
+      this.activeModal = 'event';
+      const container = document.getElementById('modal-container');
+      container.classList.remove('hidden');
+      document.getElementById('modal-close-btn').classList.add('hidden');
+      document.getElementById('modal-title').textContent = `[EVENT ${ev.cat.toUpperCase()}] ${ev.title}`;
+      document.getElementById('modal-body').innerHTML = `
+        <div class="px-panel-amber" style="padding:14px; margin-bottom:12px;">
+          <p style="font-size:20px; margin:0;">${ev.desc}</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          ${ev.choices.map((ch, idx) => `
+            <button class="px-btn px-btn-gold" onclick="UI.resolveEventChoice('${ev.id}', ${idx})">${ch.text}</button>
+          `).join('')}
+        </div>
+      `;
+    },
+
+    resolveEventChoice(evId, choiceIdx) {
+      const ev = GAME_DATA.events.find(e => e.id === evId);
+      if (!ev) return this.closeModal();
+      const outcome = ev.choices[choiceIdx].fn(Game.state);
+      Game.state.eventLog.unshift({ day: Game.state.day, title: ev.title, outcome });
+      if (Game.state.eventLog.length > 30) Game.state.eventLog.pop();
+      this.closeModal();
+      this.updateHUD();
+      this.toast(outcome);
+      AudioEngine.sfx('coin');
+    },
+
+    showOfflineEarnings(rep) {
+      this.activeModal = 'offline';
+      document.getElementById('modal-container').classList.remove('hidden');
+      document.getElementById('modal-title').textContent = 'LAPORAN PENDAPATAN OFFLINE';
+      document.getElementById('modal-body').innerHTML = `
+        <div class="px-card" style="margin-bottom:12px;">
+          <p>Selamat datang kembali, Juragan! Selama kamu pergi (<strong>${Utils.formatDuration(rep.rawSec)}</strong>, maks ${rep.maxHours} jam), gerobak tetap beroperasi:</p>
+          <div class="grid-2">
+            <div>Porsi Terjual: <strong>${rep.portions} porsi</strong></div>
+            <div>Pendapatan Kotor: <strong class="text-green">${Utils.rp(rep.grossRev)}</strong></div>
+            <div>Biaya Bahan & Operasional: <strong class="text-red">-${Utils.rp(rep.expenses)}</strong></div>
+            <div>Laba Bersih Diterima: <strong class="text-gold">${Utils.rp(rep.netProfit)}</strong></div>
+          </div>
+        </div>
+        <button class="px-btn px-btn-green" onclick="UI.closeModal(); AudioEngine.sfx('coin');">TERIMA KEUNTUNGAN!</button>
+      `;
+    },
+
+    showBankruptcyScreen() {
+      this.activeModal = 'bankrupt';
+      const container = document.getElementById('modal-container');
+      container.classList.remove('hidden');
+      document.getElementById('modal-close-btn').classList.add('hidden');
+      document.getElementById('modal-title').textContent = 'USAHA DINYATAKAN PAILIT / BANGKRUT!';
+      document.getElementById('modal-body').innerHTML = `
+        <div class="px-panel-amber" style="padding:14px; margin-bottom:12px;">
+          <p style="font-size:20px; color:#fca5a5; margin-top:0;">Kas dan tabungan bank tidak lagi sanggup menutup biaya operasional harian serta cicilan!</p>
+          <p>Konsekuensi Restrukturisasi:</p>
+          <ul>
+            <li>Aset properti & cabang dijual untuk melunasi utang.</li>
+            <li>Karyawan dirumahkan sementara.</li>
+            <li>Kamu diberikan modal bangkit <strong>Rp 100.000</strong> dengan Gerobak Kayu Bekas di Gang Perumahan.</li>
+          </ul>
+        </div>
+        <button class="px-btn px-btn-gold" onclick="Game.recoverFromBankruptcy()">BANGKIT LAGI DARI NOL!</button>
+      `;
+    },
+
+    // UI Action Handlers
+    cleanCartAction() {
+      const s = Game.state;
+      if (s.cash < 5000) return this.toast('Kas tidak cukup!');
+      s.cash -= 5000;
+      s.hygiene = Math.min(100, s.hygiene + 20);
+      AudioEngine.sfx('coin');
+      this.openModal('overview');
+      this.updateHUD();
+    },
+
+    unlockRecipe(id, cost) {
+      const s = Game.state;
+      if (s.cash < cost || s.unlockedRecipes.includes(id)) return;
+      s.cash -= cost;
+      s.unlockedRecipes.push(id);
+      s.stats.recipesUnlocked = s.unlockedRecipes.length;
+      Game.addLedger(`Buka Resep Baru: ${id}`, -cost);
+      AudioEngine.sfx('upgrade');
+      this.openModal('recipes');
+      this.updateHUD();
+    },
+
+    setRecipePrice(id, val) {
+      Game.state.prices[id] = parseInt(val, 10);
+      this.openModal('recipes');
+    },
+
+    buyIngredient(id, amount) {
+      const s = Game.state;
+      const ing = GAME_DATA.ingredients.find(i => i.id === id);
+      const sup = GAME_DATA.suppliers.find(x => x.id === s.supplierId) || GAME_DATA.suppliers[0];
+      const cap = Game.getStorageCap();
+      const used = Object.values(s.inventory).reduce((a, b) => a + b, 0);
+      if (used + amount > cap) return this.toast('Gudang penuh! Upgrade Box Pendingin.');
+
+      const cost = Math.round(ing.basePrice * sup.priceMult * s.priceSurge * amount);
+      if (s.cash < cost) return this.toast('Kas tunai tidak cukup!');
+      s.cash -= cost;
+      s.inventory[id] = (s.inventory[id] || 0) + amount;
+      s.stats.totalExp += cost;
+      AudioEngine.sfx('coin');
+      this.openModal('inventory');
+      this.updateHUD();
+    },
+
+    buyUpgrade(id, cost) {
+      const s = Game.state;
+      if (s.cash < cost) return;
+      s.cash -= cost;
+      s.upgrades[id] = (s.upgrades[id] || 0) + 1;
+      s.stats.totalExp += cost;
+      Game.addLedger(`Upgrade Bisnis: ${id} Lv.${s.upgrades[id]}`, -cost);
+      AudioEngine.sfx('upgrade');
+      this.openModal('upgrades');
+      this.updateHUD();
+    },
+
+    hireEmployee(roleId, cost) {
+      const s = Game.state;
+      if (s.cash < cost) return;
+      s.cash -= cost;
+      s.employees[roleId] = (s.employees[roleId] || 0) + 1;
+      s.stats.employeesHired += 1;
+      Game.addLedger(`Rekrut Karyawan (${roleId})`, -cost);
+      World3D.syncEmployees(s);
+      AudioEngine.sfx('upgrade');
+      this.openModal('employees');
+      this.updateHUD();
+    },
+
+    fireEmployee(roleId) {
+      const s = Game.state;
+      if ((s.employees[roleId] || 0) > 0) {
+        s.employees[roleId] -= 1;
+        World3D.syncEmployees(s);
+        this.openModal('employees');
+      }
+    },
+
+    buyProperty(tier, cost) {
+      const s = Game.state;
+      if (s.cash < cost) return;
+      s.cash -= cost;
+      s.propertyTier = tier;
+      s.stats.propertyTier = tier;
+      Game.addLedger(`Beli Properti Tingkat ${tier}`, -cost);
+      World3D.refreshPlayerAndCartVisuals(s);
+      AudioEngine.sfx('upgrade');
+      this.openModal('map');
+      this.updateHUD();
+    },
+
+    unlockLocation(locId, cost) {
+      const s = Game.state;
+      if (s.cash < cost || s.unlockedLocations.includes(locId)) return;
+      s.cash -= cost;
+      s.unlockedLocations.push(locId);
+      Game.addLedger(`Buka Izin Lokasi: ${locId}`, -cost);
+      AudioEngine.sfx('upgrade');
+      this.openModal('map');
+      this.updateHUD();
+    },
+
+    moveLocation(locId) {
+      Game.state.locationId = locId;
+      World3D.buildEnvironment(locId);
+      AudioEngine.sfx('click');
+      this.openModal('map');
+      this.updateHUD();
+      this.toast('Lapak dipindahkan ke lokasi baru!');
+    },
+
+    upgradeBranch(locId, cost) {
+      const s = Game.state;
+      if (s.cash < cost) return;
+      s.cash -= cost;
+      s.branches[locId] = (s.branches[locId] || 0) + 1;
+      Game.addLedger(`Ekspansi Cabang ${locId} Lv.${s.branches[locId]}`, -cost);
+      AudioEngine.sfx('upgrade');
+      this.openModal('map');
+      this.updateHUD();
+    },
+
+    bankTransfer(dir, amt) {
+      const s = Game.state;
+      if (dir === 'deposit') {
+        const move = Math.min(s.cash, amt);
+        if (move <= 0) return this.toast('Kas tunai kosong!');
+        s.cash -= move;
+        s.bank += move;
+      } else {
+        const move = Math.min(s.bank, amt);
+        if (move <= 0) return this.toast('Saldo bank kosong!');
+        s.bank -= move;
+        s.cash += move;
+      }
+      AudioEngine.sfx('coin');
+      this.openModal('bank');
+      this.updateHUD();
+    },
+
+    takeLoan(name, principal, totalRepay, dailyPay) {
+      const s = Game.state;
+      if (s.loans.length >= 2) return;
+      s.cash += principal;
+      s.loans.push({ name, remaining: totalRepay, dailyPay });
+      Game.addLedger(`Pencairan ${name}`, principal);
+      AudioEngine.sfx('coin');
+      this.openModal('bank');
+      this.updateHUD();
+    },
+
+    payOffLoan(idx) {
+      const s = Game.state;
+      const ln = s.loans[idx];
+      if (!ln || s.cash < ln.remaining) return this.toast('Kas tidak cukup untuk melunasi!');
+      s.cash -= ln.remaining;
+      Game.addLedger(`Pelunasan ${ln.name}`, -ln.remaining);
+      s.loans.splice(idx, 1);
+      AudioEngine.sfx('upgrade');
+      this.openModal('bank');
+      this.updateHUD();
+    },
+
+    claimQuest(qId) {
+      const s = Game.state;
+      const q = GAME_DATA.quests.find(x => x.id === qId);
+      if (!q || s.claimedQuests.includes(qId)) return;
+      s.claimedQuests.push(qId);
+      s.cash += q.rewardCash;
+      s.rep = Math.min(100, s.rep + q.rewardRep);
+      Game.addLedger(`Hadiah Misi: ${q.title}`, q.rewardCash);
+      AudioEngine.sfx('upgrade');
+      this.openModal('quests');
+      this.updateHUD();
+    },
+
+    runPromoCampaign(cost, sec, repBoost) {
+      const s = Game.state;
+      if (s.cash < cost) return this.toast('Kas tidak cukup!');
+      s.cash -= cost;
+      s.viralTimer += sec;
+      s.rep = Math.min(100, s.rep + repBoost);
+      Game.addLedger(`Kampanye Promosi Bisnis`, -cost);
+      AudioEngine.sfx('upgrade');
+      this.toast(`Promosi berjalan! Ramai pembeli selama ${sec} detik!`);
+      this.openModal('rivals');
+      this.updateHUD();
+    }
+  };
+
+  // ============================================================================
+  // 8. MAIN BOOTSTRAP & UNIFIED CENTRALIZED LOOP
+  // ============================================================================
+  window.onload = function () {
+    World3D.init();
+    UI.init();
+
+    // Spawn 2 ambient pedestrians on Main Menu background
+    World3D.spawnVisualCustomer(GAME_DATA.customerTypes[0]);
+    World3D.spawnVisualCustomer(GAME_DATA.customerTypes[3]);
+
+    function mainLoop(now) {
+      requestAnimationFrame(mainLoop);
+      if (!Game.lastFrameTime) Game.lastFrameTime = now;
+      const dt = Math.min(0.1, (now - Game.lastFrameTime) / 1000);
+      Game.lastFrameTime = now;
+
+      if (Game.isRunning && Game.state) {
+        Game.accumSec += dt * Game.simSpeed;
+        while (Game.accumSec >= 1.0) {
+          Game.accumSec -= 1.0;
+          Game.tickOneSecond();
+          UI.updateHUD();
+        }
+      }
+
+      World3D.render(dt, Game.state);
+    }
+
+    requestAnimationFrame(mainLoop);
+  };
+  </script>
+</body>
+</html>
